@@ -1445,7 +1445,7 @@ msgid "No CareLink token data found. Paste the captured login data (JSON) as the
 msgstr ""
 
 #: trndi.api.carelink.serrcarelinkrefresh
-msgid "CareLink token refresh failed. The saved login expires while Trndi is not running — sometimes overnight — so you may need to capture a fresh login."
+msgid "CareLink token refresh failed. The saved login expires while Trndi is not running — sometimes overnight — and logging in with the same CareLink account somewhere else can end it too, so you may need to capture a fresh login."
 msgstr ""
 
 #: trndi.api.carelink.sparamdesc
