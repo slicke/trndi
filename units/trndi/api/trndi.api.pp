@@ -299,8 +299,8 @@ private
   procedure setCredsEmitter(e: TTrndiCredentialsChanged);
 public
 const
-  toMMOL = 0.05555555555555556; // Factor to multiply mg/dL by to get mmol/L
-  toMGDL = 18.0156;             // Factor to multiply mmol/L to get mg/dL
+  toMMOL = 1 / BG_MGDL_PER_MMOL; // Factor to multiply mg/dL by to get mmol/L
+  toMGDL = BG_MGDL_PER_MMOL;     // Factor to multiply mmol/L to get mg/dL
 
   {** Sentinel: cgmRangeHi set to this value means "personalised upper bound disabled". }
   CGM_RANGE_HI_DISABLED = 500;

@@ -1025,8 +1025,8 @@ begin
   begin
     if not TryStrToFloat(eHi.Text, hiF) then hiF := 10.0;
     if not TryStrToFloat(eLo.Text, loF) then loF := 4.0;
-    hiI := Round(hiF * 18.0);
-    loI := Round(loF * 18.0);
+    hiI := Round(hiF * BG_MGDL_PER_MMOL);
+    loI := Round(loF * BG_MGDL_PER_MMOL);
   end
   else
   begin

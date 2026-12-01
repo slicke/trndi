@@ -330,7 +330,7 @@ begin
   if checkJSParams(params, [JD_F64, JD_F64, JD_F64, JD_F64], [JD_F64, JD_F64]) =
     JS_PARAM_OK then
   begin
-    times := 18.0182;
+    times := BG_MGDL_PER_MMOL;
     f := True;
   end
   else
