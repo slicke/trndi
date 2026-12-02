@@ -1,7 +1,7 @@
 {
   "name": "trndi-carelink-login",
   "version": "1.0.0",
-  "description": "Trndi CareLink (Care Partner) login helper — captures the CareLink token data for Trndi",
+  "description": "Trndi CareLink (Care Partner) login helper \u2014 captures the CareLink token data for Trndi",
   "type": "module",
   "private": true,
   "bin": {
@@ -16,9 +16,7 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "puppeteer": "^25.3.0"
-  },
-  "allowScripts": {
-    "puppeteer": true
+    "@puppeteer/browsers": "^3.3.0",
+    "puppeteer-core": "^25.19.0"
   }
 }

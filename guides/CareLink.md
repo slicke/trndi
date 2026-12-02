@@ -22,7 +22,9 @@ Use a **Care Partner** (follower) account that the patient has invited from the 
 
 ## Capturing the token data (login helper)
 
-Trndi has a small **login helper** ([`tools/carelink-login`](../tools/carelink-login)) that does the browser login for you and captures the token. It needs **Node.js 22.12+** (it downloads a browser on first install). No Python, no OpenSSL.
+Trndi has a small **login helper** ([`tools/carelink-login`](../tools/carelink-login)) that does the browser login for you and captures the token. It needs **Node.js 22.12+** and uses a browser you already have — your default browser if it is Firefox, Chrome, Edge, Chromium or Brave, otherwise whichever of those it finds — with a temporary profile, so your own profile and logins are left alone. Only if none of those is installed does it download a browser of its own (about 150 MB). No Python, no OpenSSL.
+
+> **macOS:** Firefox is only used when no Chrome, Edge, Chromium or Brave is installed. When it is, macOS may show *"Trndi" tried to access your data from other apps and was blocked*. That is Firefox reading its own data while started by Trndi; Trndi reads none of it, the login works regardless, and you don't need to allow anything.
 
 The helper is compiled into Trndi. When you run it, Trndi writes a fresh copy into your **settings folder** (never into the program folder, which is often read-only), so the version always matches your Trndi build.
 
@@ -30,7 +32,7 @@ The helper is compiled into Trndi. When you run it, Trndi writes a fresh copy in
 
 In Trndi's CareLink settings, click **Get CareLink token…**. If Node.js is installed, Trndi runs the helper for you — installing its dependencies, opening the browser for sign-in, and dropping the captured token straight into the credential field. Just sign in with your **Care Partner** account, solve the CAPTCHA, and click **Test**.
 
-> Keep the Trndi settings window open while the browser sign-in is in progress; the first run also downloads a browser, which can take a minute.
+> Keep the Trndi settings window open while the browser sign-in is in progress. If none of those browsers is installed, the first run also downloads a browser, which can take a minute.
 
 ### The manual way
 

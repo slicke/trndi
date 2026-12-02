@@ -339,7 +339,7 @@ begin
   if nodeExe = '' then
     Exit(wlrNoNode);
 
-  // Install dependencies every run (Puppeteer bundles a browser). WriteAssets
+  // Install dependencies every run. WriteAssets
   // may have just refreshed package.json for a newer helper, and a stale
   // node_modules would otherwise mask the dependency change; npm is a fast
   // no-op when everything is already up to date.

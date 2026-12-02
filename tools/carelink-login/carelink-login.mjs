@@ -15,8 +15,13 @@
  * It replaces the older Python + Selenium + OpenSSL helper: the current
  * (Auth0) login needs none of that — just Node and Puppeteer.
  *
+ * The browser is one you already have — your default one if it is Firefox,
+ * Chrome, Edge, Chromium or Brave, otherwise whichever of those is installed
+ * (on macOS Firefox is only used when it is the only one) — started with a throwaway profile so your own is never touched. Only when
+ * none of them is installed does the helper download a browser of its own.
+ *
  * Usage:
- *   npm install          # once, pulls in Puppeteer (bundles a browser)
+ *   npm install          # once, pulls in puppeteer-core (no browser download)
  *   node carelink-login.mjs           # EU / rest-of-world (default)
  *   node carelink-login.mjs --us      # USA region
  *
@@ -27,18 +32,25 @@
  * a password.
  */
 
-import puppeteer from 'puppeteer';
-import { spawnSync } from 'node:child_process';
+import puppeteer, { PUPPETEER_REVISIONS } from 'puppeteer-core';
+import { Browser, detectBrowserPlatform, getInstalledBrowsers, install } from '@puppeteer/browsers';
+import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
+import { delimiter, join } from 'node:path';
 
 // One discovery URL serves every region; the app uses this exact Android UA.
 const DISCOVERY_URL = 'https://clcloud.minimed.eu/connect/carepartner/v13/discover/android/3.6';
 const ANDROID_UA = 'Dalvik/2.1.0 (Linux; U; Android 10; Nexus 5X Build/QQ3A.200805.001)';
 const LOGIN_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes to complete the browser login
-// First-run browser download (~150 MB). With the login timeout it stays inside
-// the 7 minutes Trndi allows the whole helper run.
+// Browser download (~150 MB), only when no installed browser is usable. Trndi
+// allows the whole helper run 7 minutes, so a download this slow leaves less
+// than the full login timeout — the price of the rare fallback.
 const BROWSER_INSTALL_TIMEOUT_MS = 3 * 60 * 1000;
+const BROWSER_CLOSE_WAIT_MS = 3000;
+// Where Puppeteer keeps downloaded browsers; shared so a browser fetched by an
+// earlier version of this helper is found again.
+const BROWSER_CACHE_DIR = join(homedir(), '.cache', 'puppeteer');
 
 const region = process.argv.includes('--us') ? 'US' : 'EU';
 
@@ -104,29 +116,172 @@ function buildAuthorizeUrl(cfg, state) {
 }
 
 /**
- * Make sure Puppeteer's browser is downloaded. Puppeteer fetches it from its
- * postinstall script, but npm 12+ skips dependency install scripts unless the
- * project allows them, and an existing node_modules is never revisited once a
- * skipped script is approved. Running the same installer here covers both; it
- * returns at once when the browser is already in the cache. Its output goes to
- * stderr so stdout stays reserved for the token JSON.
+ * Name of the user's default browser as systemBrowsers() spells it, or '' when
+ * it cannot be determined or is one Puppeteer cannot drive (Safari, …).
+ * Best effort: any failure just leaves the built-in order in place.
  */
-function ensureBrowser() {
-  const installer = fileURLToPath(new URL('./node_modules/puppeteer/install.mjs', import.meta.url));
-  if (!existsSync(installer)) return;
-  const r = spawnSync(process.execPath, [installer], {
-    stdio: ['ignore', 2, 2],
-    timeout: BROWSER_INSTALL_TIMEOUT_MS,
-  });
-  // A timed-out download leaves no usable browser, so launching would only fail
-  // with a less helpful message.
-  if (r.error && r.error.code === 'ETIMEDOUT') {
-    throw new Error(
-      `The browser download did not finish within ${BROWSER_INSTALL_TIMEOUT_MS / 60000} minutes. ` +
-      'Check the connection and try again.'
-    );
+function defaultBrowserName() {
+  const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
+  let id = '';
+  try {
+    if (process.platform === 'win32') {
+      id = run('reg', ['query',
+        'HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\https\\UserChoice',
+        '/v', 'ProgId']);
+    } else if (process.platform === 'darwin') {
+      // The handler list is an array of dictionaries; keep the one for https.
+      const out = run('defaults', ['read', 'com.apple.LaunchServices/com.apple.launchservices.secure', 'LSHandlers']);
+      id = out.split('}').find((entry) => /LSHandlerURLScheme\s*=\s*https;/.test(entry)) || '';
+    } else {
+      id = run('xdg-settings', ['get', 'default-web-browser']);
+    }
+  } catch {
+    return '';
   }
-  if (r.status !== 0) log('warning: the browser download did not complete; launching anyway');
+  id = id.toLowerCase();
+  if (id.includes('firefox')) return 'Firefox';
+  if (id.includes('edge')) return 'Microsoft Edge';
+  if (id.includes('brave')) return 'Brave';
+  if (id.includes('chromium')) return 'Chromium';
+  if (id.includes('chrome')) return 'Google Chrome';
+  return '';
+}
+
+/**
+ * Browsers already installed on this machine that Puppeteer can drive, as
+ * { name, path }: the user's default browser first, then most common first.
+ * Safari is not among them — it cannot be automated this way.
+ */
+function systemBrowsers() {
+  const found = [];
+  const add = (name, path) => {
+    if (path && existsSync(path) && !found.some((b) => b.path === path)) found.push({ name, path });
+  };
+
+  if (process.platform === 'win32') {
+    const roots = [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA];
+    const apps = [
+      ['Google Chrome', 'Google\\Chrome\\Application\\chrome.exe'],
+      ['Microsoft Edge', 'Microsoft\\Edge\\Application\\msedge.exe'],
+      ['Brave', 'BraveSoftware\\Brave-Browser\\Application\\brave.exe'],
+      ['Chromium', 'Chromium\\Application\\chrome.exe'],
+      ['Firefox', 'Mozilla Firefox\\firefox.exe'],
+    ];
+    for (const [name, rel] of apps) {
+      for (const root of roots) if (root) add(name, join(root, rel));
+    }
+  } else if (process.platform === 'darwin') {
+    const apps = [
+      ['Google Chrome', 'Google Chrome.app/Contents/MacOS/Google Chrome'],
+      ['Microsoft Edge', 'Microsoft Edge.app/Contents/MacOS/Microsoft Edge'],
+      ['Brave', 'Brave Browser.app/Contents/MacOS/Brave Browser'],
+      ['Chromium', 'Chromium.app/Contents/MacOS/Chromium'],
+      ['Firefox', 'Firefox.app/Contents/MacOS/firefox'],
+    ];
+    for (const [name, rel] of apps) {
+      for (const root of ['/Applications', join(homedir(), 'Applications')]) add(name, join(root, rel));
+    }
+  } else {
+    // Linux/BSD: the launchers live on PATH under distribution-specific names.
+    const cmds = [
+      ['Google Chrome', 'google-chrome-stable'],
+      ['Google Chrome', 'google-chrome'],
+      ['Microsoft Edge', 'microsoft-edge-stable'],
+      ['Microsoft Edge', 'microsoft-edge'],
+      ['Chromium', 'chromium'],
+      ['Chromium', 'chromium-browser'],
+      ['Brave', 'brave-browser'],
+      ['Firefox', 'firefox'],
+      ['Firefox', 'firefox-esr'],
+    ];
+    const dirs = (process.env.PATH || '').split(delimiter).filter(Boolean);
+    for (const [name, cmd] of cmds) {
+      for (const dir of dirs) add(name, join(dir, cmd));
+    }
+  }
+
+  // Stable sort: the default browser's entries move to the front, the rest
+  // keep their order.
+  // Not Firefox on macOS: a Firefox started from Trndi reads its own shared
+  // data folder, which macOS reports as "Trndi tried to access your data from
+  // other apps". The login still works, so Firefox stays as the last resort.
+  let preferred = defaultBrowserName();
+  if (process.platform === 'darwin' && preferred === 'Firefox') preferred = '';
+  return found.sort((a, b) => (b.name === preferred) - (a.name === preferred));
+}
+
+/**
+ * Path to a browser in Puppeteer's cache, downloading one if the cache is
+ * empty. Only reached when no installed browser could be used. Progress goes
+ * to stderr so stdout stays reserved for the token JSON.
+ */
+async function downloadedBrowser() {
+  const cached = (await getInstalledBrowsers({ cacheDir: BROWSER_CACHE_DIR }).catch(() => []))
+    .filter((b) => b.browser === Browser.CHROME && existsSync(b.executablePath));
+  if (cached.length) return cached[cached.length - 1].executablePath;
+
+  const platform = detectBrowserPlatform();
+  if (!platform) throw new Error('No Chromium-based browser is installed, and none can be downloaded for this platform.');
+
+  log('no installed Firefox, Chrome, Edge, Chromium or Brave could be used — downloading a browser (about 150 MB)…');
+  let lastStep = -1;
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(
+      `The browser download did not finish within ${BROWSER_INSTALL_TIMEOUT_MS / 60000} minutes. ` +
+      'Check the connection and try again, or install Firefox, Chrome or Edge.'
+    )), BROWSER_INSTALL_TIMEOUT_MS);
+  });
+  try {
+    const installed = await Promise.race([
+      install({
+        cacheDir: BROWSER_CACHE_DIR,
+        browser: Browser.CHROME,
+        buildId: PUPPETEER_REVISIONS.chrome,
+        platform,
+        downloadProgressCallback: (done, total) => {
+          const step = total ? Math.floor((done / total) * 10) : 0;
+          if (step > lastStep) { lastStep = step; log(`downloading browser… ${step * 10}%`); }
+        },
+      }),
+      timeout,
+    ]);
+    return installed.executablePath;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Start a visible browser: the first installed one that launches, else a
+ * downloaded one. Puppeteer gives it a temporary profile, so the user's own
+ * profile, extensions and open windows are left alone.
+ */
+async function launchBrowser() {
+  const args = ['--disable-blink-features=AutomationControlled'];
+  // Chrome on macOS runs from a temporary copy of its own app bundle and
+  // deletes it on exit. Started from Trndi, macOS blocks that deletion
+  // ("Trndi was prevented from modifying apps") and Chrome is slow to quit.
+  if (process.platform === 'darwin') args.push('--disable-features=MacAppCodeSignClone');
+  for (const b of systemBrowsers()) {
+    try {
+      const browser = await puppeteer.launch(b.name === 'Firefox'
+        ? { browser: 'firefox', executablePath: b.path, headless: false, defaultViewport: null }
+        : { executablePath: b.path, headless: false, defaultViewport: null, args });
+      log(`using ${b.name}`);
+      return browser;
+    } catch (e) {
+      log(`could not start ${b.name} (${String(e.message || e).split('\n')[0]}); trying the next browser`);
+    }
+  }
+  // The downloaded build has no system-installed sandbox helper, which stops it
+  // from starting on some Linux setups; installed browsers keep their sandbox.
+  return puppeteer.launch({
+    executablePath: await downloadedBrowser(),
+    headless: false,
+    defaultViewport: null,
+    args: ['--no-sandbox', ...args],
+  });
 }
 
 /**
@@ -136,12 +291,7 @@ function ensureBrowser() {
  * browser gives up on the unknown scheme.
  */
 async function captureCode(cfg, authorizeUrl) {
-  ensureBrowser();
-  const browser = await puppeteer.launch({
-    headless: false,
-    defaultViewport: null,
-    args: ['--no-sandbox', '--disable-blink-features=AutomationControlled'],
-  });
+  const browser = await launchBrowser();
 
   try {
     const page = (await browser.pages())[0] || (await browser.newPage());
@@ -183,12 +333,30 @@ async function captureCode(cfg, authorizeUrl) {
       page.on('response', onResponse);
       page.on('request', onRequest);
 
+      // Chrome often aborts a plain GET that redirects to an unknown scheme
+      // before Puppeteer reports either event above; the raw response headers
+      // still arrive on the DevTools channel. Firefox has no such channel and
+      // does not need it (it always reports the redirect response).
+      page.createCDPSession().then(async (cdp) => {
+        cdp.on('Network.responseReceivedExtraInfo', (e) => {
+          const h = e.headers || {};
+          tryUrl(h.location || h.Location || '');
+        });
+        await cdp.send('Network.enable');
+      }).catch(() => {});
+
       log('opening browser — sign in with your Care Partner account and solve the CAPTCHA…');
       // Navigation to the custom scheme rejects; that's expected and handled above.
       page.goto(authorizeUrl, { waitUntil: 'domcontentloaded' }).catch(() => {});
     });
   } finally {
-    await browser.close().catch(() => {});
+    // Don't let a browser that is slow to quit hold up the token: give it a
+    // moment, then move on. Puppeteer kills what is left when this process
+    // exits.
+    await Promise.race([
+      browser.close().catch(() => {}),
+      new Promise((r) => setTimeout(r, BROWSER_CLOSE_WAIT_MS)),
+    ]);
   }
 }
 
@@ -247,7 +415,11 @@ async function main() {
   log('success — copy the JSON above into Trndi\'s CareLink credential field. Treat it like a password.');
 }
 
-main().catch((e) => {
+// Exit explicitly once stdout is flushed: Trndi waits for this process to end,
+// and a browser that has not finished quitting would otherwise keep it alive.
+main().then(() => {
+  process.stdout.write('', () => process.exit(0));
+}).catch((e) => {
   log('ERROR:', e.message || e);
   process.exit(1);
 });
