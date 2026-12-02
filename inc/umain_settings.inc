@@ -1169,6 +1169,10 @@ begin
     // Wayland: swap the compositor's forced decorations for the drawn bar
     // before the window maps, so Settings matches the rest of the app.
     DressModalForm(fConf);
+    // Reached from a failed connect (expired CareLink login, bad address):
+    // the fix is on the data source page, so open there, not on Essentials.
+    if firstboot then
+      fConf.SelectPage(fConf.tsGeneral);
     if ShowFormModalSafe(fConf) <> mrOK then
       Exit; // Cancelled: the store is untouched
 

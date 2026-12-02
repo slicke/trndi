@@ -753,15 +753,16 @@ private
   {** Flip the page control to APage and rewrite the header title and
       description. Idempotent; the one place a nav choice takes effect. }
   procedure ActivateNavPage(APage: TTabSheet);
-  {** Activate a page through the sidebar, keeping tree selection, page
-      control and header in step. }
-  procedure SelectPage(APage: TTabSheet);
 public
   chroma: TRazerChromaBase;
   {** Saved TTS voice selection, applied by EnsureTTSVoices once the voice
       list has actually been enumerated (deferred to the Accessibility tab). }
   pendingTTSVoiceIndex: integer;
   pendingTTSVoiceName: string;
+  {** Activate a page through the sidebar, keeping tree selection, page
+      control and header in step. Public so the main window can open
+      Settings on a specific page. }
+  procedure SelectPage(APage: TTabSheet);
   procedure EnsureTTSVoices;
   procedure PopulateChromaDevices;
   procedure UpdatePredictionStates;
