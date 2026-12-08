@@ -81,6 +81,13 @@
    hollow ring in the mark's color with the forecast value inside
    (FHoverPredictIx, ActivePredictHover), so a forecast reads as different
    from the solid disc of a measured reading. Replaces the forecast tooltip. *)
+(* MODIFICATION NOTICE (2026-12-08): The hovered mark keeps its size: it gets
+   a ring and a label above it carrying the value and its time (PaintHoverDot,
+   DrawCapsule), filled for a reading and hollow for a forecast, instead of
+   growing into a disc that covered its neighbours. A click no longer swaps
+   the dots for their value text: dots and line stay and every reading gets
+   its value beside it (PaintDotLabels), so the layout is the same expanded
+   or not and hovering works in both states. The surface's tooltip is gone. *)
 (* MODIFICATION NOTICE (2026-09-27): TrendSurfacePaint paints the delta pill
    (PaintDeltaPill) before the trace, so the pill lies over the reading and a
    decimal comma's tail no longer covers its chevron. The settings preview
@@ -398,13 +405,31 @@ begin
   DrawSmoothStrokes(ACanvas, beads, bead);
 end;
 
+// A filled capsule (a rectangle with fully rounded ends), AWidth by AHeight
+// at (ALeft, ATop): one round-capped stroke as thick as the capsule is high.
+procedure DrawCapsule(ACanvas: TCanvas; ALeft, ATop, AWidth, AHeight: integer;
+  AColor: TColor);
+var
+  s: array[0..0] of TSmoothStroke;
+begin
+  if AHeight < 1 then
+    Exit;
+  AWidth := Max(AWidth, AHeight);
+  s[0].X1 := ALeft + AHeight / 2.0;
+  s[0].Y1 := ATop + AHeight / 2.0;
+  s[0].X2 := ALeft + AWidth - AHeight / 2.0;
+  s[0].Y2 := s[0].Y1;
+  s[0].Color := AColor;
+  DrawSmoothStrokes(ACanvas, s, AHeight);
+end;
+
 procedure TfBG.TrendSurfacePaint(Sender: TObject);
 var
   cnv: TCanvas;
   fontn: string;
   slot: PTrendSlot;
   r: TRect;
-  ix, d, dd, ageOff, ringWidth, xSize, xOff, xThick, fs, nPts, hoverIx,
+  ix, d, dd, ageOff, ringWidth, xSize, xOff, xThick, nPts, hoverIx,
     hoverPredIx: integer;
   dotColor, ringColor, backdrop: TColor;
   xAlpha, keep: double;
@@ -414,6 +439,7 @@ begin
   if FTrendSurface = nil then
     Exit;
   cnv := FTrendSurface.Canvas;
+  fontn := '';
   hoverIx := ActiveHoverDot;
   hoverPredIx := ActivePredictHover;
 
@@ -425,9 +451,8 @@ begin
   // slots joined center to center, drawn first so the dots sit on top of it.
   // Gap markers keep the trace continuous — their interpolated height is on
   // the straight line between the flanking readings anyway — and the
-  // prediction × marks stay unconnected: a forecast is not a trace. Skipped
-  // while the dots are expanded into their value text.
-  if TrendLineEnabled and not FDotsExpanded then
+  // prediction × marks stay unconnected: a forecast is not a trace.
+  if TrendLineEnabled then
   begin
     SetLength({%H-}linePts, Length(FTrendLayout));
     SetLength({%H-}lineCols, Length(FTrendLayout));
@@ -469,35 +494,11 @@ begin
   begin
     if not FTrendVisible[ix] then
       Continue;
-    // The hovered reading is drawn last, enlarged (PaintHoverDot).
+    // The hovered reading is drawn last, at full strength (PaintHoverDot).
     if ix = hoverIx then
       Continue;
     slot := @TrendSlots[ix];
     r := FTrendLayout[ix];
-
-    // Reading dots expand into their value text on click; gap markers never do.
-    if FDotsExpanded and (slot^.kind = dkReading) then
-    begin
-      // The color has to be transformed here: the slot carries the dot's
-      // *identity* color — the range color, which is the window background's
-      // own color whenever the reading falls in the band the window is
-      // currently showing. Run the mode's transform first so a clicked dot
-      // keeps the look the user picked, then apply the text floor on top:
-      // whichever mode is active, a number the user asked to see has to be
-      // readable. That includes Classic, which leaves the dot *marker*
-      // unguarded on purpose.
-      cnv.Brush.Style := bsClear;
-      if FontTXTInList(fontn) then
-        cnv.Font.Name := fontn;
-      fs := Max(8, lVal.Font.Size div Max(ACTIVE_DOTS, 1));
-      cnv.Font.Size := fs;
-      cnv.Font.Color := EnsureContrast(
-        DotDisplayColor(slot^.ident, DotBandPartner(slot^.ident), fBG.Color,
-        lVal.Font.Color, DotColorMode), fBG.Color, DOT_TEXT_MIN_CONTRAST);
-      // Inset by the padding the layout added around the text.
-      cnv.TextOut(r.Left + 2, r.Top + 1, slot^.text);
-      Continue;
-    end;
 
     d := r.Width;
     if d < 2 then
@@ -578,7 +579,7 @@ begin
   begin
     if not FPredictVisible[ix] then
       Continue;
-    // The hovered forecast is drawn last, as a value ring (PaintHoverDot).
+    // The hovered forecast is drawn last, at full strength (PaintHoverDot).
     if ix = hoverPredIx then
       Continue;
     slot := @PredictionSlots[ix];
@@ -624,8 +625,11 @@ begin
       xAlpha);
   end;
 
-  // The hovered reading on top of everything, so a grown disc on a dense
-  // trend covers its neighbours rather than sliding under them.
+  // Clicked: every reading's value beside its dot.
+  if FDotsExpanded and not privacyMode then
+    PaintDotLabels(cnv, hoverIx);
+
+  // The hovered mark and its label on top of everything.
   if hoverIx > 0 then
     PaintHoverDot(cnv, @TrendSlots[hoverIx], FTrendLayout[hoverIx], false,
       fontn);
@@ -637,7 +641,7 @@ end;
 function TfBG.ActiveHoverDot: integer;
 begin
   Result := 0;
-  if (FHoverDotIx < 1) or FDotsExpanded or privacyMode then
+  if (FHoverDotIx < 1) or privacyMode then
     Exit;
   if (FHoverDotIx > High(TrendSlots)) or (FHoverDotIx > High(FTrendLayout))
     or (FHoverDotIx > High(FTrendVisible)) then
@@ -664,81 +668,251 @@ begin
     Result := i;
 end;
 
-// The hovered reading: a disc wide enough for the value, centred where the
-// dot sits, at full strength (no age fade or shrink). Same color pipeline and
-// knockout halo as the ordinary dots; the value takes the window's own color,
-// lifted until it reads against the disc.
-// A hovered forecast gets the same size but stays hollow: a ring in the ×'s
-// color around the backdrop, the value in that color. A solid disc is a
-// measured reading; a forecast must not pass for one. Full strength too —
-// the confidence fade is for the glance, not for the value someone asked for.
+// The hovered mark: drawn where it sits and at its own size, at full strength
+// (no age fade or shrink, no confidence fade -- those are for the glance, not
+// for the value someone asked for), inside a ring in the window's text color.
+// The value stands in a label above it together with the time it belongs to;
+// the label goes below instead when there is no room above, and slides
+// sideways to stay inside the window while its pointer stays on the mark.
+// A reading's label is filled. A forecast's is hollow -- an outline around
+// the backdrop -- so a predicted value cannot pass for a measured one.
 procedure TfBG.PaintHoverDot(ACanvas: TCanvas; ASlot: PTrendSlot;
   const ARect: TRect; APredict: boolean; AFontName: string);
 const
   HOVER_FONT_MIN_PX = 11;
+  HOVER_TIME_FONT_MIN_PX = 9;
 var
-  slot: PTrendSlot;
-  r: TRect;
-  d, cx, cy, tw, th, dia, x0, y0, ringWidth: integer;
-  dotColor, ringColor, backdrop: TColor;
+  d, cx, cy, fh, tw, th, tw2, th2, h, w, padX, sep, ringW, ringGap, ringDia,
+    ringOff, pillL, pillT, nx, n, bw, xSize, xOff, xThick, ringWidth: integer;
+  below: boolean;
+  timeText: string;
+  ink, textCol, pillBack, dotColor, ringColor, backdrop: TColor;
+  notch: array[0..2] of TPoint;
 begin
-  slot := ASlot;
-  r := ARect;
-  d := r.Width;
+  d := ARect.Width;
   if d < 2 then
     Exit;
-  cx := r.Left + d div 2;
-  cy := r.Top + r.Height div 2;
-
-  if FontTXTInList(AFontName) then
-    ACanvas.Font.Name := AFontName;
-  ACanvas.Font.Height := -Max(HOVER_FONT_MIN_PX, d);
-  ACanvas.Font.Style := [fsBold];
-  tw := ACanvas.TextWidth(slot^.text);
-  th := ACanvas.TextHeight(slot^.text);
-  // Wide enough for the value plus a margin that scales with the type.
-  dia := Max(d, tw + th div 2 + 4);
-  x0 := cx - dia div 2;
-  y0 := cy - dia div 2;
-
-  dotColor := DotDisplayColor(slot^.ident, DotBandPartner(slot^.ident),
-    fBG.Color, lVal.Font.Color, DotColorMode);
+  cx := ARect.Left + d div 2;
+  cy := ARect.Top + ARect.Height div 2;
   backdrop := TrendBackdropColorAt(cy);
+  ink := EnsureContrast(lVal.Font.Color, fBG.Color, DOT_TEXT_MIN_CONTRAST);
+  dotColor := DotDisplayColor(ASlot^.ident, DotBandPartner(ASlot^.ident),
+    fBG.Color, lVal.Font.Color, DotColorMode);
+
+  // The ring, on a knockout so it keeps its edge over the reading's digits.
+  ringW := Max(2, d div 8);
+  ringGap := Max(1, d div 10);
+  ringOff := ringGap + ringW;
+  ringDia := d + 2 * ringOff;
+  DrawDotHalo(ACanvas, ringDia, ARect.Left - ringOff, ARect.Top - ringOff,
+    backdrop);
+  DrawSmoothCircle(ACanvas, ringDia, clNone, ink, ringW,
+    ARect.Left - ringOff, ARect.Top - ringOff);
+
   if APredict then
   begin
-    // Ring and digits sit on the backdrop, so they are what has to clear it,
-    // in every mode (as the × does under dcmOutline).
-    dotColor := EnsureContrast(dotColor, backdrop, DOT_TEXT_MIN_CONTRAST);
-    ringWidth := Max(2, dia div 10);
-    if slot^.lowPredict then
-      ringWidth := Max(3, dia div 6);
-    DrawDotHalo(ACanvas, dia, x0, y0, backdrop);
-    DrawSmoothCircle(ACanvas, dia, clNone, dotColor, ringWidth, x0, y0);
-    ACanvas.Brush.Style := bsClear;
-    ACanvas.Font.Color := dotColor;
-    ACanvas.TextOut(cx - tw div 2, cy - th div 2, slot^.text);
-    ACanvas.Font.Style := [];
-    Exit;
-  end;
-
-  if DotColorMode = dcmOutline then
-  begin
-    ringWidth := Max(1, dia div 14);
-    ringColor := DotOutlineColor(fBG.Color);
+    // The × as TrendSurfacePaint draws it, minus the fade.
+    xSize := Max(MIN_DOT_DIAMETER_PX, Round(d * 0.6));
+    xOff := (d - xSize) div 2;
+    xThick := Max(2, xSize div 8);
+    if ASlot^.lowPredict then
+      xThick := Max(3, xSize div 5);
+    DrawSmoothX(ACanvas, xSize,
+      EnsureContrast(dotColor, backdrop, DOT_TEXT_MIN_CONTRAST), xThick,
+      ARect.Left + xOff, ARect.Top + xOff, 1.0);
   end
   else
   begin
-    ringWidth := 0;
-    ringColor := dotColor;
+    if DotColorMode = dcmOutline then
+    begin
+      ringWidth := Max(1, d div 14);
+      ringColor := DotOutlineColor(fBG.Color);
+    end
+    else
+    begin
+      ringWidth := 0;
+      ringColor := dotColor;
+    end;
+    DrawSmoothCircle(ACanvas, d, dotColor, ringColor, ringWidth, ARect.Left,
+      ARect.Top);
   end;
 
-  DrawDotHalo(ACanvas, dia, x0, y0, backdrop);
-  DrawSmoothCircle(ACanvas, dia, dotColor, ringColor, ringWidth, x0, y0);
+  // Measure: the value in bold, the time a step smaller beside it.
+  if FontTXTInList(AFontName) then
+    ACanvas.Font.Name := AFontName;
+  timeText := FormatDateTime('hh:nn', ASlot^.time);
+  fh := Max(HOVER_FONT_MIN_PX, Round(d * 0.8));
+  ACanvas.Font.Height := -Max(HOVER_TIME_FONT_MIN_PX, Round(fh * 0.8));
+  ACanvas.Font.Style := [];
+  tw2 := ACanvas.TextWidth(timeText);
+  th2 := ACanvas.TextHeight(timeText);
+  ACanvas.Font.Height := -fh;
+  ACanvas.Font.Style := [fsBold];
+  tw := ACanvas.TextWidth(ASlot^.text);
+  th := ACanvas.TextHeight(ASlot^.text);
+
+  h := th + Max(4, th div 4);
+  padX := h div 2;
+  sep := Max(3, fh div 3);
+  w := 2 * padX + tw + sep + tw2;
+  n := Max(3, h div 5);   // the pointer's reach
+
+  pillT := ARect.Top - ringOff - n - 2 - h;
+  below := pillT < 2;
+  if below then
+    pillT := ARect.Bottom + ringOff + n + 2;
+  pillL := EnsureRange(cx - w div 2, 2, Max(2, FTrendSurface.Width - 2 - w));
+  nx := EnsureRange(cx, pillL + padX, Max(pillL + padX, pillL + w - padX));
+
+  if below then
+  begin
+    notch[0] := MkPoint(nx - n, pillT + 1);
+    notch[1] := MkPoint(nx, pillT - n);
+    notch[2] := MkPoint(nx + n, pillT + 1);
+  end
+  else
+  begin
+    notch[0] := MkPoint(nx - n, pillT + h - 1);
+    notch[1] := MkPoint(nx + n, pillT + h - 1);
+    notch[2] := MkPoint(nx, pillT + h + n);
+  end;
+  DrawSmoothConvexPolygon(ACanvas, notch, ink);
+  DrawCapsule(ACanvas, pillL, pillT, w, h, ink);
+  if APredict then
+  begin
+    // Hollow: the backdrop again inside an outline, heavier for a forecast
+    // low like the × itself.
+    bw := Max(1, h div 12);
+    if ASlot^.lowPredict then
+      bw := Max(2, h div 8);
+    pillBack := TrendBackdropColorAt(pillT + h div 2);
+    DrawCapsule(ACanvas, pillL + bw, pillT + bw, w - 2 * bw, h - 2 * bw, pillBack);
+    textCol := EnsureContrast(ink, pillBack, DOT_TEXT_MIN_CONTRAST);
+  end
+  else
+  begin
+    pillBack := ink;
+    textCol := EnsureContrast(fBG.Color, ink, DOT_TEXT_MIN_CONTRAST);
+  end;
 
   ACanvas.Brush.Style := bsClear;
-  ACanvas.Font.Color := EnsureContrast(fBG.Color, dotColor,
-    DOT_TEXT_MIN_CONTRAST);
-  ACanvas.TextOut(cx - tw div 2, cy - th div 2, slot^.text);
+  ACanvas.Font.Color := textCol;
+  ACanvas.TextOut(pillL + padX, pillT + (h - th) div 2, ASlot^.text);
+  ACanvas.Font.Height := -Max(HOVER_TIME_FONT_MIN_PX, Round(fh * 0.8));
+  ACanvas.Font.Style := [];
+  ACanvas.Font.Color := BlendColors(textCol, pillBack, 0.75);
+  ACanvas.TextOut(pillL + padX + tw + sep, pillT + (h - th2) div 2, timeText);
+end;
+
+// Clicked: every reading's value beside its dot, the dots and the line left
+// as they are so the curve keeps its shape while it is read. A value goes on
+// the side the curve leaves free -- above a dot that sits at or above the
+// midpoint of its neighbours, below one in a dip -- and flips if that would
+// put it outside the window. Each stands on a chip in the backdrop color, the
+// labels' counterpart to the dots' knockout halo, so it stays readable over
+// the reading's digits and the line. When the values are wider than the dots
+// are apart, only every second (third, ...) dot is labelled, counted from the
+// newest. The hovered dot is skipped: its label (PaintHoverDot) says more.
+procedure TfBG.PaintDotLabels(ACanvas: TCanvas; AHoverIx: integer);
+const
+  LABEL_FONT_MIN_PX = 10;
+var
+  fontn: string;
+  vis: array of integer;
+  i, ix, nVis, d, tw, th, h, w, maxW, pitch, step, gap, cx, cy, pillT: integer;
+  above: boolean;
+  mid: double;
+  r: TRect;
+
+  function CentreY(AVisIx: integer): integer;
+  begin
+    Result := FTrendLayout[vis[AVisIx]].Top
+      + FTrendLayout[vis[AVisIx]].Height div 2;
+  end;
+
+begin
+  d := FTrendDotDiameter;
+  if d < 2 then
+    Exit;
+
+  SetLength({%H-}vis, Length(FTrendLayout));
+  nVis := 0;
+  for ix := 1 to Min(High(TrendSlots), High(FTrendLayout)) do
+    if (ix <= High(FTrendVisible)) and FTrendVisible[ix] then
+    begin
+      vis[nVis] := ix;
+      Inc(nVis);
+    end;
+  if nVis = 0 then
+    Exit;
+
+  if FontTXTInList(fontn) then
+    ACanvas.Font.Name := fontn;
+  ACanvas.Font.Height := -Max(LABEL_FONT_MIN_PX, Round(d * 0.6));
+  ACanvas.Font.Style := [fsBold];
+  ACanvas.Brush.Style := bsClear;
+
+  // How far apart the dots are, and how wide the widest value is.
+  maxW := 0;
+  pitch := MaxInt;
+  for i := 0 to nVis - 1 do
+  begin
+    if TrendSlots[vis[i]].kind = dkReading then
+      maxW := Max(maxW, ACanvas.TextWidth(TrendSlots[vis[i]].text));
+    if i > 0 then
+      pitch := Min(pitch, FTrendLayout[vis[i]].Left
+        - FTrendLayout[vis[i - 1]].Left);
+  end;
+  th := ACanvas.TextHeight('0');
+  h := th;
+  step := 1;
+  if (pitch > 0) and (pitch < MaxInt) then
+    step := Max(1, Math.Ceil((maxW + 4) / pitch));
+  gap := Max(2, d div 6);
+
+  for i := nVis - 1 downto 0 do
+  begin
+    ix := vis[i];
+    if ((nVis - 1 - i) mod step <> 0) or (ix = AHoverIx)
+      or (TrendSlots[ix].kind <> dkReading) or (TrendSlots[ix].text = '') then
+      Continue;
+    r := FTrendLayout[ix];
+    cx := r.Left + r.Width div 2;
+    cy := r.Top + r.Height div 2;
+
+    // Y grows downward: a centre at or above its neighbours' midpoint is a
+    // crest (or a straight run), so the room is above it.
+    if nVis = 1 then
+      mid := cy
+    else
+    if i = 0 then
+      mid := CentreY(1)
+    else
+    if i = nVis - 1 then
+      mid := CentreY(i - 1)
+    else
+      mid := (CentreY(i - 1) + CentreY(i + 1)) / 2.0;
+    above := cy <= mid + 1;
+
+    if above then
+      pillT := r.Top - gap - h
+    else
+      pillT := r.Bottom + gap;
+    if pillT < 0 then
+      pillT := r.Bottom + gap
+    else
+    if pillT + h > FTrendSurface.Height then
+      pillT := r.Top - gap - h;
+
+    tw := ACanvas.TextWidth(TrendSlots[ix].text);
+    w := tw + h div 2;
+    DrawCapsule(ACanvas, cx - w div 2, pillT, w, h,
+      TrendBackdropColorAt(pillT + h div 2));
+    ACanvas.Brush.Style := bsClear;
+    ACanvas.Font.Color := EnsureContrast(lVal.Font.Color,
+      TrendBackdropColorAt(pillT + h div 2), DOT_TEXT_MIN_CONTRAST);
+    ACanvas.TextOut(cx - tw div 2, pillT + (h - th) div 2, TrendSlots[ix].text);
+  end;
   ACanvas.Font.Style := [];
 end;
 
@@ -748,8 +922,7 @@ begin
   // Remember which dot the press landed on: release must hit the same dot to
   // count as a click (mirrors the old per-control Click semantics).
   DotHitAt(MkPoint(X, Y), FDownIsPredict, FDownDotIx);
-  // A press ends the hover: a touch tap never sends a mouse leave, and a
-  // click expands the dots anyway.
+  // A press ends the hover: a touch tap never sends a mouse leave.
   if (FHoverDotIx <> 0) or (FHoverPredictIx <> 0) then
   begin
     FHoverDotIx := 0;
@@ -790,8 +963,8 @@ begin
     Exit;
   end;
 
-  // All reading dots expand or collapse together; privacy mode keeps the
-  // values hidden, so the view state stays put there.
+  // All readings show or hide their values together (PaintDotLabels);
+  // privacy mode keeps the values hidden, so the view state stays put there.
   if not privacyMode then
     FDotsExpanded := not FDotsExpanded;
   UpdateTrendDots;
@@ -808,12 +981,11 @@ begin
   {$endif}
 end;
 
-// Hover: a history reading under the cursor grows into a disc showing its
-// value, a forecast × into a hollow ring showing its (PaintHoverDot).
-// Readings while the dots are expanded keep the tooltip in the surface's
-// Hint; forecasts never expand, so they get the ring then too. Between dots the surface
-// is hit-transparent, so leaving a dot leaves the control and the next dot
-// re-arms the hover like the per-dot controls did.
+// Hover: the reading or forecast under the cursor gets a ring and a label
+// with its value and time (PaintHoverDot), whether or not the values are
+// showing. Between dots the surface is hit-transparent, so leaving a dot
+// leaves the control and the next dot re-arms the hover like the per-dot
+// controls did.
 procedure TfBG.TrendSurfaceMouseMove(Sender: TObject; Shift: TShiftState;
   X, Y: integer);
 var
@@ -828,25 +1000,11 @@ begin
   newPredHover := 0;
   if (slot <> nil) and isPredict and (slot^.kind = dkPredict)
     and (slot^.text <> '') and not privacyMode then
-  begin
-    newPredHover := ix + 1;
-    FTrendSurface.ShowHint := false;
-  end
+    newPredHover := ix + 1
   else
   if (slot <> nil) and not isPredict and (slot^.kind = dkReading)
-    and (slot^.text <> '') and not privacyMode and not FDotsExpanded then
-  begin
+    and (slot^.text <> '') and not privacyMode then
     newHover := ix;
-    FTrendSurface.ShowHint := false;
-  end
-  else
-  if (slot <> nil) and (slot^.text <> '') and not privacyMode then
-  begin
-    FTrendSurface.Hint := slot^.text;
-    FTrendSurface.ShowHint := true;
-  end
-  else
-    FTrendSurface.ShowHint := false;
 
   if (newHover <> FHoverDotIx) or (newPredHover <> FHoverPredictIx) then
   begin
@@ -1620,10 +1778,8 @@ end;
 // FTrendLayout/FPredictLayout for the surface's paint and hit test.
 procedure TfBG.UpdateTrendDots;
 var
-  cw, ch, cols, stride, ix, d, pd, y, da, pass, slideBy, tw, th, cx, cy: integer;
+  cw, ch, cols, stride, ix, d, pd, y, da, pass, slideBy: integer;
   infos: array of TDotInfo;
-  bmp: TBitmap;
-  fontn: string;
   prevLayout: array of TRect;
   prevVisible: array of boolean;
 
@@ -1692,43 +1848,14 @@ begin
   if Length(FTrendVisible) <> Length(TrendSlots) then
     SetLength(FTrendVisible, Length(TrendSlots));
 
-  bmp := nil;
-  try
-    for ix := 1 to High(TrendSlots) do
-    begin
-      FTrendVisible[ix] := (TrendSlots[ix].kind <> dkEmpty)
-        and DotSlotVisible(ix);
-      y := ValueTop(TrendSlots[ix].value) - (d div 2)
-        + Round(ch * DOT_ADJUST);
-
-      if FDotsExpanded and (TrendSlots[ix].kind = dkReading) then
-      begin
-        // Expanded value text: sized to the reading at a font derived from
-        // lVal so the dot text tracks the main BG display, centred on the
-        // circle's centre so each value sits where its dot was, whatever its
-        // width. Measured via a temp TBitmap — the surface's canvas belongs
-        // to the paint cycle.
-        if bmp = nil then
-        begin
-          bmp := TBitmap.Create;
-          bmp.SetSize(1, 1);
-          if FontTXTInList(fontn) then
-            bmp.Canvas.Font.Name := fontn;
-          bmp.Canvas.Font.Size := Max(8, lVal.Font.Size div Max(ACTIVE_DOTS, 1));
-        end;
-        tw := bmp.Canvas.TextWidth(TrendSlots[ix].text) + 4;
-        th := bmp.Canvas.TextHeight(TrendSlots[ix].text) + 2;
-        cx := SlotLeft(ix, d) + d div 2;
-        cy := y + d div 2;
-        FTrendLayout[ix] := Classes.Rect(cx - tw div 2, cy - th div 2,
-          cx - tw div 2 + tw, cy - th div 2 + th);
-      end
-      else
-        FTrendLayout[ix] := Classes.Rect(SlotLeft(ix, d), y,
-          SlotLeft(ix, d) + d, y + d);
-    end;
-  finally
-    bmp.Free;
+  for ix := 1 to High(TrendSlots) do
+  begin
+    FTrendVisible[ix] := (TrendSlots[ix].kind <> dkEmpty)
+      and DotSlotVisible(ix);
+    y := ValueTop(TrendSlots[ix].value) - (d div 2)
+      + Round(ch * DOT_ADJUST);
+    FTrendLayout[ix] := Classes.Rect(SlotLeft(ix, d), y,
+      SlotLeft(ix, d) + d, y + d);
   end;
 
   if Length(FPredictLayout) <> Length(PredictionSlots) then

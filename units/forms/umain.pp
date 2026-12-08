@@ -36,6 +36,9 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-08: PaintDotLabels: a click shows every reading's value beside
+ *   its dot instead of swapping the dots for text. PaintHoverDot draws the
+ *   hovered mark ringed, with a label carrying value and time.
  * - 2026-11-24: ToggleFullscreenMac no longer crashes in the background.
  * - 2026-11-24: The clock trades places with the reading, in a window and in
  *   fullscreen alike (SetClockSwap); lVal.Caption is never the time any more.
@@ -952,15 +955,16 @@ private
     // same-dot can be required before acting (mirrors per-control Click).
   FDownIsPredict: boolean;
   FDownDotIx: integer;
-    // All reading dots expand together into their value text on click; this is
-    // that shared state. Relayouts collapse it (see tResizeTimer).
+    // A click on a reading dot shows every reading's value beside its dot
+    // (PaintDotLabels); this is that shared state. Relayouts clear it (see
+    // tResizeTimer).
   FDotsExpanded: boolean;
     // History slot the mouse is over (1-based like TrendSlots; 0 = none).
-    // TrendSurfacePaint draws that reading as a larger disc with its value
-    // inside (PaintHoverDot) instead of showing a tooltip.
+    // TrendSurfacePaint draws that reading ringed, with a label carrying
+    // its value and time (PaintHoverDot).
   FHoverDotIx: integer;
     // Prediction slot the mouse is over, as its PredictionSlots index + 1
-    // (0 = none). Drawn as a hollow ring with the value inside.
+    // (0 = none). Drawn ringed, with a hollow label (PaintHoverDot).
   FHoverPredictIx: integer;
   FDotWindowMenu: TMenuItem; // Trend window submenu (built once on first popup)
   multi: boolean; // Multi user
@@ -1197,17 +1201,23 @@ private
   {** Clears the hovered dot when the mouse leaves it. The surface is
       hit-transparent between dots, so this also fires dot to dot. }
   procedure TrendSurfaceMouseLeave({%H-}Sender: TObject);
-  {** The hovered history slot if it should be drawn as a value disc right
-      now (visible reading, not expanded, not in privacy mode), else 0. }
+  {** The hovered history slot if it should get its ring and label right
+      now (visible reading, not in privacy mode), else 0. }
   function ActiveHoverDot: integer;
-  {** The hovered prediction slot (0-based) if it should be drawn as a value
-      ring right now (visible forecast, not in privacy mode), else -1. }
+  {** The hovered prediction slot (0-based) if it should get its ring and
+      label right now (visible forecast, not in privacy mode), else -1. }
   function ActivePredictHover: integer;
-  {** Draw ASlot as an enlarged mark with its value inside, centred on its
-      layout box ARect, on top of the rest of the trend: a solid disc for a
-      reading, a hollow ring for a forecast (APredict). }
+  {** Draw ASlot's mark in its layout box ARect at full strength inside a
+      ring, with a label above it (below when there is no room) carrying the
+      value and its time: filled for a reading, hollow for a forecast
+      (APredict). Drawn on top of the rest of the trend. }
   procedure PaintHoverDot(ACanvas: TCanvas; ASlot: PTrendSlot;
     const ARect: TRect; APredict: boolean; AFontName: string);
+  {** Draw every visible reading's value beside its dot, above or below
+      depending on where the curve leaves room, thinned out when the dots
+      sit closer than the values are wide. AHoverIx (0 = none) is left to
+      PaintHoverDot. }
+  procedure PaintDotLabels(ACanvas: TCanvas; AHoverIx: integer);
   {** Mark empty trend slots that provably sit between two real readings as
       sensor gaps (dkGap). Interior emptiness always qualifies; a leading run
       (the oldest slots) qualifies when AHasOlder reports a reading beyond the

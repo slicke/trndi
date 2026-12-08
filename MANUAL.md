@@ -142,8 +142,10 @@ little smaller, step by step, so the newest reading stands out and the row
 reads as a direction at a glance (see [Hacks](guides/Hacks.md) to turn the
 fade off).
 
-**How to use them**: Hover over a dot to see its value in a tooltip, or click it
-to swap the dot for the actual number. (Both are disabled in privacy mode.)
+**How to use them**: Hover over a dot to see its value and the time it was
+measured in a small label above it. Click a dot to show every value beside its
+dot, and click again to hide them. A forecast × gets an outlined label instead
+of a filled one. (Both are disabled in privacy mode.)
 
 **Connecting the dots**: If you prefer a continuous trace, *Settings → Trend graph →
 Draw a line connecting the trend dots* joins the dots with a subtle curve drawn
