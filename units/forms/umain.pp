@@ -798,6 +798,10 @@ private
   FBootConnectNeedsUser: boolean; // ..and whether the backend called it the
                                 // user's to fix (TrndiAPI.errorNeedsUser)
   FBootFetchAttempts: integer;  // tBootFetch ticks since the last ArmBootFetch
+  FReloginOffered: boolean;     // The re-login prompt was shown for the
+                                // current expired-login episode; cleared
+                                // once the connection is OK again.
+  FReloginBusy: boolean;        // The re-login prompt or helper is running
   FBootRetryPending: boolean;   // A transient boot Connect failure is counting
                                 // down to its next attempt (card on screen).
   FBootRetryAt: TDateTime;      // When that attempt is due.
@@ -1040,6 +1044,28 @@ private
       Runs after the worker has left Synchronize so a quit from the dialog
       does not wait on a parked thread. }
   procedure DeferredBootConnectFailure(Data: PtrInt);
+  {** True when the running backend offers an assisted browser login
+      (TrndiAPI.supportsWebLogin), i.e. an expired login can be renewed
+      straight from the main window. }
+  function ApiSupportsWebLogin: boolean;
+  {** Ask whether to log in again, explaining AReason, then run the backend's
+      login helper, store the captured credential and reconnect with it.
+      Returns @true once the reconnect is under way; @false when the user
+      declined, the helper failed (already explained), or a prompt is
+      already open. }
+  function OfferWebRelogin(const AReason: string): boolean;
+  {** Called with each fetch error: when the backend rejected its saved
+      login and can renew it in a browser, queue the re-login prompt once
+      per episode. }
+  procedure MaybeOfferRelogin(const ErrorText: string);
+  {** Queued by MaybeOfferRelogin so the prompt runs from the message loop,
+      not from inside a worker's Synchronize. }
+  procedure DeferredOfferRelogin(Data: PtrInt);
+  {** Replace api with a fresh instance built from the stored settings and
+      run the boot connect again. Waits for workers still using the old
+      instance. Falls back to the setup screen when the backend cannot be
+      created. ANewCreds, when not empty, is stored as the credential first. }
+  procedure ReconnectApi(const ANewCreds: string);
   {** True when a boot Connect error reads as transient (network down, DNS,
       timeout, empty answer) rather than something only the user can fix
       (wrong address, rejected login, unreadable token). }

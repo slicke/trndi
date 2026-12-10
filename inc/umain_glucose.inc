@@ -566,6 +566,7 @@ begin
     end;
     FLastConnectionDetail := msg;
     SetConnectionBadge(ClassifyConnectionStatus(ErrorMsg), RGBToColor(185, 60, 45));
+    MaybeOfferRelogin(ErrorMsg);
   end;
   WebPublishStatus;
 
@@ -1633,6 +1634,7 @@ begin
     if FLastConnectionDetail = '' then
       FLastConnectionDetail := RS_NO_BACKEND;
     SetConnectionBadge(ClassifyConnectionStatus(ErrorMsg), RGBToColor(185, 60, 45));
+    MaybeOfferRelogin(ErrorMsg);
     tPing.Enabled := true;
     tPingTimer(nil);
   end

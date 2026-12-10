@@ -1233,6 +1233,14 @@ fConf: TfConf;
 procedure ListLanguageFiles(list: TStrings; const Path: string);
 function GetLanguageName(const ACode: string): string;
 function ExtractLangCode(const AText: string): string;
+{** The settings form's localized texts for the assisted CareLink login. }
+function ConfWebLoginTexts: TWebLoginTexts;
+{** Re-login from the main window: run the backend's login helper without a
+    confirmation (the caller already asked), with the settings form's texts.
+    On failure the error and the manual instructions are shown. Lives here so
+    the main window needs neither trndi.weblogin nor the texts.
+    @returns(@true with the captured credential in ACred) }
+function CaptureWebLogin(ACls: TrndiAPIClass; out ACred: string): boolean;
 
 implementation
 
@@ -3026,25 +3034,39 @@ end;
   fallback) lives in trndi.weblogin so the settings form and the first-run
   wizard behave the same; this handler only supplies the localized texts.
 ------------------------------------------------------------------------------}
-procedure TfConf.bLoginClick(Sender: TObject);
+function ConfWebLoginTexts: TWebLoginTexts;
+begin
+  Result.RunTitle   := RS_WEBLOGIN_RUN_TITLE;
+  Result.RunPrompt  := RS_WEBLOGIN_RUN_PROMPT;
+  Result.Installing := RS_WEBLOGIN_INSTALLING;
+  Result.Waiting    := RS_WEBLOGIN_WAITING;
+  Result.CapturedOK := RS_WEBLOGIN_OK;
+  Result.FailTitle  := RS_WEBLOGIN_FAIL_TITLE;
+  Result.NoScript   := RS_WEBLOGIN_NOSCRIPT;
+  Result.NoNode     := RS_WEBLOGIN_NONODE;
+  Result.NpmFailed  := RS_WEBLOGIN_NPM_FAIL;
+  Result.NoOutput   := RS_WEBLOGIN_NO_OUTPUT;
+  Result.BadOutput  := RS_WEBLOGIN_BAD_OUTPUT;
+  Result.HelpTitle  := RS_WEBLOGIN_TITLE;
+  Result.HelpBody   := RS_WEBLOGIN_HELP;
+end;
+
+function CaptureWebLogin(ACls: TrndiAPIClass; out ACred: string): boolean;
 var
   T: TWebLoginTexts;
+  res: TWebLoginResult;
 begin
-  T.RunTitle   := RS_WEBLOGIN_RUN_TITLE;
-  T.RunPrompt  := RS_WEBLOGIN_RUN_PROMPT;
-  T.Installing := RS_WEBLOGIN_INSTALLING;
-  T.Waiting    := RS_WEBLOGIN_WAITING;
-  T.CapturedOK := RS_WEBLOGIN_OK;
-  T.FailTitle  := RS_WEBLOGIN_FAIL_TITLE;
-  T.NoScript   := RS_WEBLOGIN_NOSCRIPT;
-  T.NoNode     := RS_WEBLOGIN_NONODE;
-  T.NpmFailed  := RS_WEBLOGIN_NPM_FAIL;
-  T.NoOutput   := RS_WEBLOGIN_NO_OUTPUT;
-  T.BadOutput  := RS_WEBLOGIN_BAD_OUTPUT;
-  T.HelpTitle  := RS_WEBLOGIN_TITLE;
-  T.HelpBody   := RS_WEBLOGIN_HELP;
+  T := ConfWebLoginTexts;
+  res := CaptureWebLoginCredential(ACls, T, nil, ACred);
+  Result := res = wlrOK;
+  if not Result then
+    ExplainWebLoginFailure(ACls, res, T);
+end;
 
-  RunAssistedWebLogin(selectedAPIClass, bLogin, ePass, RS_WEBLOGIN_BUTTON, T, Self);
+procedure TfConf.bLoginClick(Sender: TObject);
+begin
+  RunAssistedWebLogin(selectedAPIClass, bLogin, ePass, RS_WEBLOGIN_BUTTON,
+    ConfWebLoginTexts, Self);
 end;
 
 procedure TfConf.bTestSpeechClick(Sender: TObject);

@@ -522,7 +522,7 @@ Trndi can't get readings from your data source.
 - **Check**: Your internet connection
 - **Check**: Your NightScout URL is correct
 - **Check**: Your Dexcom/xDrip credentials are correct. For Dexcom, the wrong region is reported as a wrong password; see the [Dexcom guide](guides/Dexcom.md)
-- **Check**: For CareLink, the stored token may have expired — redo the browser login (see the [CareLink guide](guides/CareLink.md))
+- **Check**: For CareLink, the stored token may have expired — accept Trndi's *Log in again* prompt, or click the *Auth expired* badge to bring it back (see the [CareLink guide](guides/CareLink.md))
 - **Check**: For FreeStyle Libre, the sharing invitation must have been accepted in the LibreLinkUp app, and Abbott may be waiting for you to accept its terms (see the [LibreLinkUp guide](guides/LibreLinkUp.md))
 
 ### The colors don't match my preferences

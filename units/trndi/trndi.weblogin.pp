@@ -94,6 +94,24 @@ function RunNodeLoginHelper(ACls: TrndiAPIClass;
   const AOnProgress: TWebLoginProgress;
   out ACred: string): TWebLoginResult;
 
+{** Run the backend's Node helper without a confirmation prompt and return the
+    captured credential. Shows no dialogs (an hourglass cursor while the helper
+    runs); pass a failure to ExplainWebLoginFailure.
+    @param(ACls        Backend class whose helper is run)
+    @param(T           Localized texts; only Installing and Waiting are used)
+    @param(AOnProgress Optional progress callback; may be nil)
+    @param(ACred       Receives the captured credential (JSON) on success)
+    @returns(@code(wlrOK) on success; @code(wlrNoScript) when the backend
+             ships no helper; otherwise a failure code) }
+function CaptureWebLoginCredential(ACls: TrndiAPIClass; const T: TWebLoginTexts;
+  const AOnProgress: TWebLoginProgress; out ACred: string): TWebLoginResult;
+
+{** Explain a failed CaptureWebLoginCredential and offer the manual helper
+    instructions. A backend without a helper goes straight to the
+    instructions. }
+procedure ExplainWebLoginFailure(ACls: TrndiAPIClass; AResult: TWebLoginResult;
+  const T: TWebLoginTexts);
+
 {** Complete assisted-login flow shared by the settings form and the first-run
     wizard: confirm with the user, run the backend's Node helper (reporting
     progress on ALoginButton), and on success drop the captured credential into
@@ -470,34 +488,66 @@ begin
   end;
 end;
 
+{ Helper path for ACls, or '' when the backend ships none. }
+function HelperScript(ACls: TrndiAPIClass; out AArgs: string): string;
+begin
+  AArgs := '';
+  if Assigned(ACls) then
+    Result := ACls.webLoginScript(AArgs)
+  else
+    Result := '';
+end;
+
+function CaptureWebLoginCredential(ACls: TrndiAPIClass; const T: TWebLoginTexts;
+  const AOnProgress: TWebLoginProgress; out ACred: string): TWebLoginResult;
+var
+  scriptArgs, scriptRel: string;
+begin
+  ACred := '';
+  scriptRel := HelperScript(ACls, scriptArgs);
+  if scriptRel = '' then
+    Exit(wlrNoScript);
+
+  Screen.Cursor := crHourGlass;
+  try
+    Result := RunNodeLoginHelper(ACls, scriptRel, scriptArgs,
+      T.Installing, T.Waiting, AOnProgress, ACred);
+  finally
+    Screen.Cursor := crDefault;
+  end;
+end;
+
+procedure ExplainWebLoginFailure(ACls: TrndiAPIClass; AResult: TWebLoginResult;
+  const T: TWebLoginTexts);
+var
+  scriptArgs, msg: string;
+begin
+  // No runnable helper for this backend — only the manual instructions apply.
+  if HelperScript(ACls, scriptArgs) <> '' then
+  begin
+    case AResult of
+    wlrNoScript:  msg := T.NoScript;
+    wlrNoNode:    msg := T.NoNode;
+    wlrNpmFailed: msg := T.NpmFailed;
+    wlrBadOutput: msg := T.BadOutput;
+    else          msg := T.NoOutput; // launch failed / no output
+    end;
+    // Automatic path unavailable/failed — explain, then offer the manual route.
+    SlickeError(sdsAuto, T.FailTitle, msg, uxmtWarning);
+  end;
+  ShowManualWebLoginHelp(ACls, T);
+end;
+
 procedure RunAssistedWebLogin(ACls: TrndiAPIClass; ALoginButton: TButton;
   APassEdit: TEdit; const AIdleCaption: string; const T: TWebLoginTexts;
   ASender: TForm);
-
-  function ErrText(r: TWebLoginResult): string;
-  begin
-    case r of
-    wlrNoScript:  Result := T.NoScript;
-    wlrNoNode:    Result := T.NoNode;
-    wlrNpmFailed: Result := T.NpmFailed;
-    wlrBadOutput: Result := T.BadOutput;
-    else          Result := T.NoOutput; // launch failed / no output
-    end;
-  end;
-
 var
-  cred, scriptArgs, scriptRel: string;
+  cred, scriptArgs: string;
   res: TWebLoginResult;
   progress: TButtonProgressAdapter;
 begin
-  scriptArgs := '';
-  if Assigned(ACls) then
-    scriptRel := ACls.webLoginScript(scriptArgs)
-  else
-    scriptRel := '';
-
   // No runnable helper for this backend — keep the manual instructions.
-  if scriptRel = '' then
+  if HelperScript(ACls, scriptArgs) = '' then
   begin
     ShowManualWebLoginHelp(ACls, T);
     Exit;
@@ -508,32 +558,27 @@ begin
     Exit;
 
   progress := TButtonProgressAdapter.Create;
-  Screen.Cursor := crHourGlass;
   ALoginButton.Enabled := false;
   try
     progress.btn := ALoginButton;
-    res := RunNodeLoginHelper(ACls, scriptRel, scriptArgs,
-      T.Installing, T.Waiting, @progress.Report, cred);
+    res := CaptureWebLoginCredential(ACls, T, @progress.Report, cred);
   finally
     ALoginButton.Caption := AIdleCaption;
     ALoginButton.Enabled := true;
-    Screen.Cursor := crDefault;
     progress.Free;
   end;
 
-  if res = wlrOK then
+  if res <> wlrOK then
   begin
-    APassEdit.Text := cred;
-    // Reveal what we captured so the user can eyeball it before testing.
-    APassEdit.EchoMode := emNormal;
-    APassEdit.PasswordChar := #0;
-    SlickeMessage(T.RunTitle, T.CapturedOK, uxmtOK, ASender);
+    ExplainWebLoginFailure(ACls, res, T);
     Exit;
   end;
 
-  // Automatic path unavailable/failed — explain, then offer the manual route.
-  SlickeError(sdsAuto, T.FailTitle, ErrText(res), uxmtWarning);
-  ShowManualWebLoginHelp(ACls, T);
+  APassEdit.Text := cred;
+  // Reveal what we captured so the user can eyeball it before testing.
+  APassEdit.EchoMode := emNormal;
+  APassEdit.PasswordChar := #0;
+  SlickeMessage(T.RunTitle, T.CapturedOK, uxmtOK, ASender);
 end;
 
 end.

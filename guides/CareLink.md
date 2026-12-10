@@ -14,6 +14,8 @@ Medtronic protects the CareLink login page with a CAPTCHA, so Trndi cannot log i
 
 If Trndi is off for a while — sometimes just overnight — the token expires, and you repeat the one-time login.
 
+When that happens Trndi asks **"Log in again now?"** — at startup, or while running once the saved login is turned down. Answer yes and the browser sign-in opens straight away; Trndi stores the new token and reconnects by itself, with no trip to Settings and no restart. If you said no, click the **Auth expired** badge to get the same offer again.
+
 A new login with the same CareLink account somewhere else — the CareLink app, or a second computer running Trndi — is reported to end the older sessions too. Trndi then keeps working until its next token refresh, which can be a few hours later, and after that asks for a fresh login. If that keeps happening, give each device its own Care Partner account.
 
 ## Which account to use
