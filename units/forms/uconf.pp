@@ -89,7 +89,7 @@
  *   to linger with no way to delete them. The account panel's own Save button
  *   was removed — with edits staged automatically it had nothing left to do.
  * - 2026-08-20: The Multi User tab is laid out like the Extensions tab:
- *   accounts list on the left, an Account Settings column on the right with
+ *   accounts list on the left, an Account settings column on the right with
  *   the account name as its header and Remove at its foot, Add and help
  *   underneath. The wrapper panels inside the old bottom strip are gone.
  *)
@@ -266,7 +266,6 @@ TfConf = class(TForm)
   gbNetwork: TGroupBox;
   gbOverride1: TGroupBox;
   gbSettings: TGroupBox;
-  Label17: TLabel;
   Label33: TLabel;
   Label34: TLabel;
   Label35: TLabel;
@@ -277,7 +276,6 @@ TfConf = class(TForm)
   lConfigPredict: TLabel;
   lHiOver3: TLabel;
   lLounder2: TLabel;
-  lProxyTitle: TLabel;
   lSettingsHelp: TLabel;
   lSysWarnInfo: TLabel;
   lProxyDesc: TLabel;
@@ -285,7 +283,6 @@ TfConf = class(TForm)
   Panel20: TPanel;
   Panel25: TPanel;
   Panel26: TPanel;
-  Panel27: TPanel;
   Panel3: TPanel;
   PanelProxyActions: TPanel;
   pDecimal: TPanel;
@@ -357,7 +354,6 @@ TfConf = class(TForm)
   fsHiRange: TFloatSpinEdit;
   fsLo: TFloatSpinEdit;
   fsLoRange: TFloatSpinEdit;
-  gbDisplayPrefs: TGroupBox;
   gbGraphDots: TGroupBox;
   gbGraphOverlays: TGroupBox;
   gbMulti: TGroupBox;
@@ -392,7 +388,6 @@ TfConf = class(TForm)
   Label26: TLabel;
   Label27: TLabel;
   Label28: TLabel;
-  Label29: TLabel;
   Label30: TLabel;
   Label31: TLabel;
   Label32: TLabel;
@@ -433,7 +428,6 @@ TfConf = class(TForm)
   Label12: TLabel;
   Label15: TLabel;
   lPass: TLabel;
-  lUserTrack: TLabel;
   Label4: TLabel;
   Label6: TLabel;
   Label9: TLabel;
@@ -876,7 +870,6 @@ RS_PAGE_ACCOUNTS = 'Accounts';
 RS_PAGE_SYSTEM = 'System';
 RS_PAGE_GRAPH_COLORS = 'Graph';
 RS_PAGE_ABOUT = 'About';
-RS_PD_ESSENTIALS = 'The settings most people look for, collected in one place.';
 RS_PD_DATASOURCE = 'Where Trndi fetches your readings from, and the login it uses.';
 RS_PD_PROXY = 'Route Trndi''s network traffic through a proxy server.';
 RS_PD_RANGES = 'Your unit, your high/low limits and your ideal target range.';
@@ -1360,7 +1353,6 @@ begin
   tsSystem.Caption := RS_PAGE_SYSTEM;
   tsGraphColors.Caption := RS_PAGE_GRAPH_COLORS;
   tsAbout.Caption := RS_PAGE_ABOUT;
-  Label17.Caption := RS_ESSENTIALS_INTRO;
   edSearch.TextHint := RS_NAV_SEARCH;
   lHelpMore.Caption := RS_HELP_MORE;
   lHelpText.Caption := RS_HELP_IDLE;
@@ -1518,7 +1510,7 @@ end;
 function TfConf.PageDescription(APage: TTabSheet): string;
 begin
   if APage = tsCommon then
-    Result := RS_PD_ESSENTIALS
+    Result := RS_ESSENTIALS_INTRO
   else
   if APage = tsGeneral then
     Result := RS_PD_DATASOURCE
@@ -1572,9 +1564,23 @@ begin
 end;
 
 procedure TfConf.ActivateNavPage(APage: TTabSheet);
+var
+  node: TTreeNode;
+  title: string;
 begin
   pcMain.ActivePage := APage;
-  lPageTitle.Caption := APage.Caption;
+  // The title comes from the nav row, not the tab sheet: once the sheet has
+  // a handle Cocoa hands its caption back with the "&" stripped ("Music &
+  // links" -> "Music  links"). The page caption is only the fallback for a
+  // page that is not in the tree.
+  title := APage.Caption;
+  for node in tvNav.Items do
+    if node.Data = Pointer(APage) then
+    begin
+      title := node.Text;
+      Break;
+    end;
+  lPageTitle.Caption := title;
   lPageDesc.Caption := PageDescription(APage);
   HighlightSearchMatch;
   ShowHelpFor(nil); // Help from the previous page must not linger

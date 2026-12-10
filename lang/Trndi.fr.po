@@ -460,7 +460,7 @@ msgstr "Faire passer les unités au vert quand la lecture est normale *"
 #: tfconf.cbclock.caption
 #, fuzzy
 #| msgid "Show clock for 5 sec every 20 sec"
-msgid "Show clock for 5 sec every 20 sec (shows in top in fullscreen/KIosk Mode)"
+msgid "Show clock for 5 sec every 20 sec (shows in top in fullscreen/Kiosk Mode)"
 msgstr "Afficher l'horloge 5 s toutes les 20 s"
 
 #: tfconf.cbconnectivitybutton.caption
@@ -491,7 +491,7 @@ msgid "Mark missing readings in the trend with a faint ring"
 msgstr ""
 
 #: tfconf.cbflash.caption
-msgid "Badge Flashing"
+msgid "Badge flashing"
 msgstr "Clignotement du badge"
 
 #: tfconf.cbflashhi.caption
@@ -745,17 +745,13 @@ msgstr "8080"
 msgid "Alert behavior"
 msgstr "Comportement des alertes"
 
-#: tfconf.gbdisplayprefs.caption
-msgid "Display Preferences"
-msgstr "Préférences d'affichage"
-
 #: tfconf.gbmedia.caption
 msgctxt "tfconf.gbmedia.caption"
-msgid "Play Media"
+msgid "Play media"
 msgstr "Lire un média"
 
 #: tfconf.gbmulti.caption
-msgid "Account Settings"
+msgid "Account settings"
 msgstr "Paramètres du compte"
 
 #: tfconf.gbnetwork.caption
@@ -764,16 +760,16 @@ msgstr "Réseau"
 
 #: tfconf.gboverride.caption
 msgctxt "tfconf.gboverride.caption"
-msgid "Override High / Low limits"
+msgid "Override high/low limits"
 msgstr "Remplacer les limites haute/basse"
 
 #: tfconf.gboverride1.caption
 msgctxt "tfconf.gboverride1.caption"
-msgid "Override High / Low limits"
+msgid "Override high/low limits"
 msgstr "Remplacer les limites haute/basse"
 
 #: tfconf.gbsettings.caption
-msgid "Settings Management"
+msgid "Settings management"
 msgstr "Gestion des paramètres"
 
 #: tfconf.gburl.caption
@@ -782,7 +778,7 @@ msgid "Use URL"
 msgstr "Utiliser une URL"
 
 #: tfconf.groupbox1.caption
-msgid "System Features"
+msgid "System features"
 msgstr "Fonctionnalités système"
 
 #: tfconf.groupbox10.caption
@@ -816,7 +812,7 @@ msgid "All accounts"
 msgstr "Tous les comptes"
 
 #: tfconf.groupbox5.caption
-msgid "Extra Settings"
+msgid "Extra settings"
 msgstr "Paramètres supplémentaires"
 
 #: tfconf.groupbox6.caption
@@ -824,7 +820,7 @@ msgid "In-range coloring"
 msgstr "Coloration dans la cible"
 
 #: tfconf.groupbox7.caption
-msgid "Override Custom Range"
+msgid "Override custom range"
 msgstr "Remplacer la plage personnalisée"
 
 #: tfconf.groupbox8.caption
@@ -869,10 +865,6 @@ msgctxt "tfconf.label15.caption"
 msgid "Server Address / Dexcom Username"
 msgstr "Adresse du serveur / nom d'utilisateur Dexcom"
 
-#: tfconf.label17.caption
-msgid "These settings reside in different parts of the settings dialog, but has been collected here for your convinience!"
-msgstr "Ces paramètres se trouvent dans différentes parties de la boîte de dialogue des paramètres, mais ont été regroupés ici pour votre commodité !"
-
 #: tfconf.label18.caption
 msgctxt "tfconf.label18.caption"
 msgid "Connection"
@@ -915,10 +907,6 @@ msgctxt "tfconf.label28.caption"
 msgid "Perfect Reading (5.5mmol/L or 100 mg/dL)"
 msgstr "Lecture parfaite (5,5 mmol/L ou 100 mg/dL)"
 
-#: tfconf.label29.caption
-msgid "Trndi can control the color of Razer keyboards, mouses and other devices"
-msgstr "Trndi peut contrôler la couleur des claviers, souris et autres périphériques Razer"
-
 #: tfconf.label3.caption
 msgid "Nickname:"
 msgstr "Surnom :"
@@ -958,7 +946,7 @@ msgid "Rate:"
 msgstr "Vitesse :"
 
 #: tfconf.label38.caption
-msgid "High contrast disables some of Trndis Time-in-Range coloring"
+msgid "High contrast disables some of Trndi's Time-in-Range coloring"
 msgstr "Le contraste élevé désactive une partie de la coloration du temps dans la cible de Trndi"
 
 #: tfconf.label39.caption
@@ -1145,10 +1133,6 @@ msgstr ""
 "\n"
 "Laissez vide pour suivre les paramètres réseau de votre système."
 
-#: tfconf.lproxytitle.caption
-msgid "Proxy Settings"
-msgstr "Paramètres du proxy"
-
 #: tfconf.lsettingshelp.caption
 msgid "Export all settings to a file for backup or transfer to another device. Import to restore settings."
 msgstr "Exportez tous les paramètres dans un fichier pour la sauvegarde ou le transfert vers un autre appareil. Importez pour restaurer les paramètres."
@@ -1161,16 +1145,12 @@ msgstr "Tester une annonce"
 msgid "User:"
 msgstr "Utilisateur :"
 
-#: tfconf.lusertrack.caption
-msgid "Add users below, if you wish to track more than one person."
-msgstr "Ajoutez des utilisateurs ci-dessous si vous souhaitez suivre plusieurs personnes."
-
 #: tfconf.lwaitsys.caption
 msgid "Please wait..."
 msgstr "Veuillez patienter..."
 
 #: tfconf.lwarnpredict.caption
-msgid "WARNING: This is a very experimental feature!. Do not depend on these readings!"
+msgid "WARNING: This is a very experimental feature! Do not depend on these readings!"
 msgstr "ATTENTION : il s'agit d'une fonctionnalité très expérimentale ! Ne vous fiez pas à ces lectures !"
 
 #: tfconf.lwidgetset.caption
@@ -1195,7 +1175,7 @@ msgid "Trend window"
 msgstr "Fenêtre de tendance"
 
 #: tfconf.rbunit.caption
-msgid "Display Unit"
+msgid "Display unit"
 msgstr "Unité d'affichage"
 
 #: tfconf.rgdots.caption
@@ -4281,10 +4261,6 @@ msgstr ""
 
 #: uconf.rs_pd_display
 msgid "Fonts and what is shown in the main window."
-msgstr ""
-
-#: uconf.rs_pd_essentials
-msgid "The settings most people look for, collected in one place."
 msgstr ""
 
 #: uconf.rs_pd_extensions
