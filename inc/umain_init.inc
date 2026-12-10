@@ -803,12 +803,11 @@ begin
   // And the reading age on the left, the mirror image: "3 min", or the clock
   // time over "last reading".
   // Its Font is the top band's face — the TIR badge and the fullscreen clock
-  // copy it, as they copied lAgo's. No bar: an age has no share to fill.
+  // copy it, as they copied lAgo's.
   FAgoBadge := TStatBadge.Create(Self);
   FAgoBadge.Name := 'lAgo';
   FAgoBadge.Parent := Self;
   FAgoBadge.Alignment := taLeftJustify;
-  FAgoBadge.ShowBar := false;
   FAgoBadge.PopupMenu := pmSettings;
   FAgoBadge.OnClick := @lAgoClick;
   FAgoBadge.OnDblClick := @lDiffDblClick;

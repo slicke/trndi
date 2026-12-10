@@ -46,11 +46,11 @@ unit ustatbadge;
   "85%" (or a mood emoji) optionally prefixed with the mean as "6.4 | 85%".
 
   Beyond the value and caption a badge can carry an optional mean as its
-  own muted "avg 6.4" part beside the stack, and a thin upright bar on the
-  outer edge filled from the bottom to a percentage — shown only while the
-  pointer is over the badge, since always on it pulled the eye away from the
-  reading. The value and bar
-  take an accent colour the form picks (good/bad tint, contrast-lifted) or
+  own muted "avg 6.4" part beside the stack, and a hover caption that takes
+  the caption's place while the pointer is over the badge — time in range
+  shows where the rest of the time went ("↓3% ↑12%") there. It replaced a
+  hover bar that only restated the percentage written beside it. The value
+  takes an accent colour the form picks (good/bad tint, contrast-lifted) or
   the plain text colour otherwise. Alignment says which edge the stack hugs.
 
   TGraphicControl, like the prediction strip: no window handle, all drawing
@@ -77,7 +77,7 @@ uses
   Classes, SysUtils, Controls, Graphics, Math, ExtCtrls;
 
 type
-  {** Value over caption, optional mean beside it, optional hover bar. }
+  {** Value over caption, optional mean beside it, optional hover caption. }
   TStatBadge = class(TGraphicControl)
   private
     FPercent: integer;      // -1 = nothing to measure (placeholder shown)
@@ -87,9 +87,8 @@ type
     FMeanCaption: string;   // The muted "avg" caption in front of the mean
     FTextColor: TColor;
     FAccentColor: TColor;
-    FTrackColor: TColor;
-    FHover: boolean;        // Pointer over the badge: the bar is drawn
-    FShowBar: boolean;      // Whether a bar is drawn at all (on hover)
+    FHoverCaption: string;  // Drawn instead of FRangeCaption while hovered; '' = no swap
+    FHover: boolean;        // Pointer over the badge
     FAlignment: TAlignment; // Edge the stack hugs: taLeftJustify or taRightJustify
     FRollFrom: string;      // Value text being rolled away; '' when no roll is running
     FRollStart: QWord;      // GetTickCount64 when the roll began
@@ -97,13 +96,12 @@ type
     procedure RollTick({%H-}Sender: TObject);
     procedure SetTextColor(AValue: TColor);
     procedure SetAccentColor(AValue: TColor);
-    procedure SetTrackColor(AValue: TColor);
     procedure SetRangeCaption(const AValue: string);
     procedure SetMeanCaption(const AValue: string);
-    procedure SetShowBar(AValue: boolean);
+    procedure SetHoverCaption(const AValue: string);
     procedure SetAlignment(AValue: TAlignment);
     procedure Measure(ACanvas: TCanvas; availW: integer; out valueW, valueH,
-      capPx, capW, capH, meanPx, meanW, meanH, gap, barW, barGap, totalW,
+      capPx, capW, capH, hoverW, meanPx, meanW, meanH, gap, totalW,
       totalH: integer; out showMeanCaption, showMean: boolean);
   protected
     procedure Paint; override;
@@ -128,15 +126,16 @@ type
     property Percent: integer read FPercent;
     {** Colour of the captions, the mean and a neutral percentage. }
     property TextColor: TColor read FTextColor write SetTextColor;
-    {** Colour of the percentage and the bar fill; the form sets the good/bad
-        tint here, or TextColor when neither threshold is crossed. }
+    {** Colour of the percentage; the form sets the good/bad tint here, or
+        TextColor when neither threshold is crossed. }
     property AccentColor: TColor read FAccentColor write SetAccentColor;
-    {** Colour of the unfilled part of the bar. }
-    property TrackColor: TColor read FTrackColor write SetTrackColor;
     {** The muted caption drawn under the value ("in range", "ago"). }
     property RangeCaption: string read FRangeCaption write SetRangeCaption;
-    {** Draw the hover bar (time in range) or never (the ago readout). }
-    property ShowBar: boolean read FShowBar write SetShowBar;
+    {** Shown in place of RangeCaption while the pointer is over the badge,
+        at the caption's size; '' keeps RangeCaption. Room for it is
+        reserved in PreferredSize so the badge does not move on hover.
+        Clear empties it. }
+    property HoverCaption: string read FHoverCaption write SetHoverCaption;
     {** Which edge the stack hugs inside the box. Right by default. }
     property Alignment: TAlignment read FAlignment write SetAlignment;
     {** The muted caption drawn before the mean ("avg"). }
@@ -161,8 +160,6 @@ const
   MEAN_RATIO = 0.62;        // Mean font height as a fraction of the value font
   WORD_GAP_RATIO = 0.4;     // Space between the mean and the stack, per value font px
   CAPTION_TUCK = 0.18;      // How far the caption rides up into the value's descender space
-  BAR_RATIO = 0.16;         // Bar thickness as a fraction of the value text height
-  BAR_GAP_RATIO = 0.12;     // Space between the stack and the bar, likewise
 
 constructor TStatBadge.Create(AOwner: TComponent);
 begin
@@ -174,9 +171,8 @@ begin
   FMeanCaption := '';
   FTextColor := clWhite;
   FAccentColor := clWhite;
-  FTrackColor := clGray;
+  FHoverCaption := '';
   FHover := false;
-  FShowBar := true;
   FAlignment := taRightJustify;
   FRollFrom := '';
   FRollTimer := TTimer.Create(Self);
@@ -224,12 +220,13 @@ begin
   ASuffix := Copy(AOld, oldLen - sfx + 1, sfx);
 end;
 
-procedure TStatBadge.SetShowBar(AValue: boolean);
+procedure TStatBadge.SetHoverCaption(const AValue: string);
 begin
-  if FShowBar = AValue then
+  if FHoverCaption = AValue then
     Exit;
-  FShowBar := AValue;
-  Invalidate;
+  FHoverCaption := AValue;
+  if FHover then
+    Invalidate;
 end;
 
 procedure TStatBadge.SetAlignment(AValue: TAlignment);
@@ -284,6 +281,7 @@ end;
 
 procedure TStatBadge.Clear;
 begin
+  SetHoverCaption('');
   SetState(-1, '', '');
 end;
 
@@ -300,14 +298,6 @@ begin
   if FAccentColor = AValue then
     Exit;
   FAccentColor := AValue;
-  Invalidate;
-end;
-
-procedure TStatBadge.SetTrackColor(AValue: TColor);
-begin
-  if FTrackColor = AValue then
-    Exit;
-  FTrackColor := AValue;
   Invalidate;
 end;
 
@@ -330,10 +320,14 @@ end;
 // One measuring pass shared by PreferredSize and Paint. The value font is
 // this control's Font (the form hands over the "ago" label's), the caption
 // under it is sized so it spans the value's width, and the mean beside them
-// is a fixed fraction of the value font. When the row would exceed availW
-// (> 0), the "avg" word goes first and then the mean itself.
+// is a fixed fraction of the value font. The hover caption uses the
+// caption's size and may be wider than the value: it takes the mean's
+// place while shown, and the box is widened to hold it when there is no
+// mean. When the
+// row would exceed availW (> 0), the "avg" word goes first and then the
+// mean itself.
 procedure TStatBadge.Measure(ACanvas: TCanvas; availW: integer; out valueW, valueH,
-  capPx, capW, capH, meanPx, meanW, meanH, gap, barW, barGap, totalW,
+  capPx, capW, capH, hoverW, meanPx, meanW, meanH, gap, totalW,
   totalH: integer; out showMeanCaption, showMean: boolean);
 var
   valuePx, lo, hi, mid, meanOnlyW, meanCapW: integer;
@@ -350,10 +344,8 @@ var
     totalW := valueW;
     if meanW > 0 then
       totalW := totalW + meanW + gap;
-    // The bar's column is always reserved so the badge doesn't jump when
-    // it appears on hover.
-    if FShowBar then
-      totalW := totalW + barGap + barW;
+    // Always reserved, so the badge doesn't jump when the pointer enters.
+    totalW := Max(totalW, hoverW);
   end;
 
 begin
@@ -392,6 +384,9 @@ begin
     capW := ACanvas.TextWidth(FRangeCaption);
     capH := ACanvas.TextHeight(FRangeCaption);
   end;
+  hoverW := 0;
+  if (capPx > 0) and (FHoverCaption <> '') then
+    hoverW := ACanvas.TextWidth(FHoverCaption);
 
   meanPx := Max(MIN_CAPTION_PX, Round(valuePx * MEAN_RATIO));
   ACanvas.Font.Height := -meanPx;
@@ -404,9 +399,6 @@ begin
     if FMeanCaption <> '' then
       meanCapW := ACanvas.TextWidth(FMeanCaption + ' ');
   end;
-
-  barW := Max(2, Round(valueH * BAR_RATIO));
-  barGap := Max(1, Round(valueH * BAR_GAP_RATIO));
 
   showMean := FMeanText <> '';
   showMeanCaption := showMean and (FMeanCaption <> '');
@@ -422,7 +414,6 @@ begin
     Total;
   end;
 
-  // The bar stands beside the stack, as tall as it, so it adds no height.
   totalH := valueH;
   if capH > 0 then
     totalH := totalH + capH - Round(valueH * CAPTION_TUCK);
@@ -431,7 +422,7 @@ end;
 procedure TStatBadge.PreferredSize(ACanvas: TCanvas; AvailWidth: integer;
   out AWidth, AHeight: integer);
 var
-  valueW, valueH, capPx, capW, capH, meanPx, meanW, meanH, gap, barW, barGap: integer;
+  valueW, valueH, capPx, capW, capH, hoverW, meanPx, meanW, meanH, gap: integer;
   showMeanCaption, showMean: boolean;
 begin
   if FValueText = '' then
@@ -440,16 +431,16 @@ begin
     AHeight := 0;
     Exit;
   end;
-  Measure(ACanvas, AvailWidth, valueW, valueH, capPx, capW, capH, meanPx, meanW,
-    meanH, gap, barW, barGap, AWidth, AHeight, showMeanCaption, showMean);
+  Measure(ACanvas, AvailWidth, valueW, valueH, capPx, capW, capH, hoverW, meanPx,
+    meanW, meanH, gap, AWidth, AHeight, showMeanCaption, showMean);
 end;
 
 procedure TStatBadge.Paint;
 var
-  valueW, valueH, capPx, capW, capH, meanPx, meanW, meanH, gap, barW, barGap,
+  valueW, valueH, capPx, capW, capH, hoverW, meanPx, meanW, meanH, gap,
   totalW, totalH: integer;
   showMeanCaption, showMean: boolean;
-  stackX, x, capY, barX, barCol, fillH, dy, oldMidW, newMidW: integer;
+  stackX, x, capY, dy, oldMidW, newMidW: integer;
   prefix, oldMid, newMid, suffix: string;
   t: double;
 begin
@@ -459,25 +450,15 @@ begin
 
   Canvas.Brush.Style := bsClear;
   // Fit to the box the layout gave us: the same shedding PreferredSize did.
-  Measure(Canvas, Width, valueW, valueH, capPx, capW, capH, meanPx, meanW, meanH,
-    gap, barW, barGap, totalW, totalH, showMeanCaption, showMean);
+  Measure(Canvas, Width, valueW, valueH, capPx, capW, capH, hoverW, meanPx, meanW,
+    meanH, gap, totalW, totalH, showMeanCaption, showMean);
 
-  // The stack hugs the edge of the box the badge sits against, with the
-  // bar's column (reserved even while hidden) on its outer side: a shorter
+  // The stack hugs the edge of the box the badge sits against: a shorter
   // text keeps its outer edge put. The mean sits on the inner side.
-  barCol := 0;
-  if FShowBar then
-    barCol := barGap + barW;
   if FAlignment = taLeftJustify then
-  begin
-    barX := 0;
-    stackX := barCol;
-  end
+    stackX := 0
   else
-  begin
-    barX := Width - barW;
-    stackX := Width - barCol - valueW;
-  end;
+    stackX := Width - valueW;
 
   // The percentage, in the value font and the accent colour.
   Canvas.Font.Assign(Font);
@@ -515,19 +496,26 @@ begin
   end;
 
   // Its caption, centred under it and tucked up into the descender space so
-  // the two read as one unit.
+  // the two read as one unit. On hover the hover caption stands in, centred
+  // the same way but kept inside the box: wider than the value, it slides
+  // inward rather than off the window edge.
   capY := valueH;
   if capH > 0 then
   begin
     capY := valueH - Round(valueH * CAPTION_TUCK);
     Canvas.Font.Height := -capPx;
     Canvas.Font.Color := FTextColor;
-    Canvas.TextOut(stackX + (valueW - capW) div 2, capY, FRangeCaption);
-    Inc(capY, capH);
+    if FHover and (FHoverCaption <> '') then
+      Canvas.TextOut(EnsureRange(stackX + (valueW - hoverW) div 2, 0,
+        Max(0, Width - hoverW)), capY, FHoverCaption)
+    else
+      Canvas.TextOut(stackX + (valueW - capW) div 2, capY, FRangeCaption);
   end;
 
-  // The mean, muted, beside the stack on the value's baseline.
-  if showMean then
+  // The mean, muted, beside the stack on the value's baseline. A hover
+  // caption wider than the value runs in under it, so it steps aside while
+  // that is up.
+  if showMean and not (FHover and (FHoverCaption <> '') and (hoverW > valueW)) then
   begin
     Canvas.Font.Height := -meanPx;
     Canvas.Font.Color := FTextColor;
@@ -542,25 +530,6 @@ begin
     end;
     Canvas.TextOut(x, valueH - meanH, FMeanText);
   end;
-
-  // The bar, on hover only and only where wanted: an upright track as tall
-  // as the stack on its outer edge, filled from the bottom up to the
-  // percentage like a level gauge. An unmeasured window (-1) shows an empty
-  // track.
-  if not (FHover and FShowBar) then
-    Exit;
-  Canvas.Brush.Style := bsSolid;
-  Canvas.Pen.Style := psClear;
-  Canvas.Brush.Color := FTrackColor;
-  Canvas.FillRect(barX, 0, barX + barW, Height);
-  if FPercent > 0 then
-  begin
-    fillH := Round(Height * Min(FPercent, 100) / 100);
-    Canvas.Brush.Color := FAccentColor;
-    Canvas.FillRect(barX, Height - fillH, barX + barW, Height);
-  end;
-  Canvas.Brush.Style := bsClear;
-  Canvas.Pen.Style := psSolid;
 end;
 
 end.

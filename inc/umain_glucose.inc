@@ -689,6 +689,8 @@ var
   range,
   ok,
   no,
+  below,
+  above,
   rangeMinutes,
   spanMinutes: integer;
   cutoffTime: TDateTime;
@@ -699,6 +701,7 @@ var
 begin
   ok := 0;
   no := 0;
+  below := 0;
   if native.GetBoolSetting('range.custom', false) then
     ranges := [BGRange, BGRangeHI, BGRangeLO]
   else
@@ -721,7 +724,11 @@ begin
       if reading.level in ranges then
         Inc(ok)
       else
+      begin
         Inc(no);
+        if reading.level in [BGLOW, BGRangeLO] then
+          Inc(below);
+      end;
       meanSum := meanSum + reading.convert(un);
       Inc(meanCount);
     end;
@@ -766,6 +773,29 @@ begin
   if native.GetBoolSetting('tir.displaymean', false) and (meanCount > 0) then
     meanStr := Format(BG_MSG_SHORT[un], [meanSum / meanCount]);
 
+  // Hovering swaps "in range" for where the rest of the time went, below
+  // and above. The three always add up to 100: a side with no readings is
+  // 0 and the other takes the remainder; with both, above takes it.
+  if range >= 0 then
+  begin
+    above := no - below;
+    if no = 0 then
+      below := 0
+    else
+    if above = 0 then
+      below := 100 - range
+    else
+    if below = 0 then
+      above := 100 - range
+    else
+    begin
+      below := round((below / (ok + no)) * 100);
+      above := Max(0, 100 - range - below);
+    end;
+    FTirBadge.HoverCaption := Format(RS_TIR_SPLIT, [below, above]);
+  end
+  else
+    FTirBadge.HoverCaption := '';
   FTirBadge.SetState(range, valueText, meanStr);
   // The hover hint says what the number is a share of: the window is
   // range.time, or as much history as there is when that is shorter — the
@@ -2104,14 +2134,13 @@ begin
     (Length(PredictionCache) > 0) then
     RenderPredictionText(PredictionCache, FPredictAnchor, FPredictAnchorMin);
 
-  // The badge: captions and mean in the sub-text tone, the percentage and
-  // bar in the good/bad tint once a threshold is crossed — lifted to the
+  // The badge: captions and mean in the sub-text tone, the percentage in
+  // the good/bad tint once a threshold is crossed — lifted to the
   // same contrast floor the delta and the forecast strip use, rather than
   // the fixed lightening that left green-on-green hard to read.
   FTirBadge.TextColor := GetTextColorForBackground(fBG.color, 0.5, 0.3);
   FTirBadge.RangeCaption := RS_TIR_CAPTION;
   FTirBadge.MeanCaption := RS_TIR_MEAN_CAPTION;
-  FTirBadge.TrackColor := BlendColors(FTirBadge.TextColor, fBG.Color, 0.35);
   FTirBadge.AccentColor := GetTextColorForBackground(fBG.color, 0.6, 0.4);
   r := FTirBadge.Percent;
   if r >= 0 then

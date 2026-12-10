@@ -303,10 +303,11 @@ sugar has been in your target range: the percentage with a small `in range`
 caption under it. With *Show mean* on, the average over the same window sits
 to its left as `avg 6.4`. The percentage turns green once you are above the
 good threshold and red below the bad one; in between it stays in the quiet
-sub-text colour. Hover over the badge to see a thin upright bar on its right
-edge filled from the bottom to the same share and a tip naming the window it
-covers; click it to see how the readings in that window split across your
-limits, with the average, lowest and highest. In a
+sub-text colour. Hover over the badge and the `in range` caption shows where
+the rest of the time went instead: `↓3%  ↑12%` means 3% below the range and
+12% above it (the mean steps aside meanwhile). A tip names the window it all
+covers; click the badge to see how the readings in that window split across
+your limits, with the average, lowest and highest. In a
 narrow window the `avg` word and then the mean give way so the percentage
 always fits.
 - **Good**: Above 70% in range
