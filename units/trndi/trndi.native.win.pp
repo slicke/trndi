@@ -2861,7 +2861,9 @@ procedure PaintBadge;
 const
   PAD_X = 12;
 var
-  faceName: WideString;
+  // UnicodeString, not WideString: on aarch64-win64 FPC assigning a string
+  // constant to a WideString (BSTR) yields garbage, which crashed here.
+  faceName: UnicodeString;
   wnick: UnicodeString;
   hf, oldFont: HGDIOBJ;
   brush, pen, oldBrush, oldPen: HGDIOBJ;
