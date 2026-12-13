@@ -744,20 +744,27 @@ begin
   if FontTXTInList(AFontName) then
     ACanvas.Font.Name := AFontName;
   timeText := FormatDateTime('hh:nn', ASlot^.time);
+  // The type follows the dot, and with only a dot or two on the trend that
+  // makes a label wider than the window: step it down until it fits.
   fh := Max(HOVER_FONT_MIN_PX, Round(d * 0.8));
-  ACanvas.Font.Height := -Max(HOVER_TIME_FONT_MIN_PX, Round(fh * 0.8));
-  ACanvas.Font.Style := [];
-  tw2 := ACanvas.TextWidth(timeText);
-  th2 := ACanvas.TextHeight(timeText);
-  ACanvas.Font.Height := -fh;
-  ACanvas.Font.Style := [fsBold];
-  tw := ACanvas.TextWidth(ASlot^.text);
-  th := ACanvas.TextHeight(ASlot^.text);
+  repeat
+    ACanvas.Font.Height := -Max(HOVER_TIME_FONT_MIN_PX, Round(fh * 0.8));
+    ACanvas.Font.Style := [];
+    tw2 := ACanvas.TextWidth(timeText);
+    th2 := ACanvas.TextHeight(timeText);
+    ACanvas.Font.Height := -fh;
+    ACanvas.Font.Style := [fsBold];
+    tw := ACanvas.TextWidth(ASlot^.text);
+    th := ACanvas.TextHeight(ASlot^.text);
 
-  h := th + Max(4, th div 4);
-  padX := h div 2;
-  sep := Max(3, fh div 3);
-  w := 2 * padX + tw + sep + tw2;
+    h := th + Max(4, th div 4);
+    padX := h div 2;
+    sep := Max(3, fh div 3);
+    w := 2 * padX + tw + sep + tw2;
+    if (w <= FTrendSurface.Width - 4) or (fh <= HOVER_FONT_MIN_PX) then
+      Break;
+    fh := Max(HOVER_FONT_MIN_PX, fh * 4 div 5);
+  until false;
   n := Max(3, h div 5);   // the pointer's reach
 
   pillT := ARect.Top - ringOff - n - 2 - h;
@@ -911,6 +918,9 @@ begin
     else
     if pillT + h > FTrendSurface.Height then
       pillT := r.Top - gap - h;
+    // A dot too tall to leave room on either side: over it, not off the
+    // surface.
+    pillT := EnsureRange(pillT, 0, Max(0, FTrendSurface.Height - h));
 
     tw := ACanvas.TextWidth(TrendSlots[ix].text);
     w := tw + h div 2;

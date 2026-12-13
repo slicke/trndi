@@ -216,11 +216,15 @@ function systemBrowsers() {
  * to stderr so stdout stays reserved for the token JSON.
  */
 async function downloadedBrowser() {
+  // A cache carried over from another machine can hold a build for a different
+  // platform (an Intel Chrome on Apple Silicon without Rosetta); only one for
+  // this platform counts.
+  const platform = detectBrowserPlatform();
   const cached = (await getInstalledBrowsers({ cacheDir: BROWSER_CACHE_DIR }).catch(() => []))
-    .filter((b) => b.browser === Browser.CHROME && existsSync(b.executablePath));
+    .filter((b) => b.browser === Browser.CHROME && (!platform || b.platform === platform)
+      && existsSync(b.executablePath));
   if (cached.length) return cached[cached.length - 1].executablePath;
 
-  const platform = detectBrowserPlatform();
   if (!platform) throw new Error('No Chromium-based browser is installed, and none can be downloaded for this platform.');
 
   log('no installed Firefox, Chrome, Edge, Chromium or Brave could be used — downloading a browser (about 150 MB)…');

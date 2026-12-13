@@ -40,7 +40,7 @@
 (*
  * MODIFICATION NOTICE (GPLv3 Section 5):
  * - 2026-12-13: The mmol/L thresholds are compared as the rounded mg/dL
- *   values that get stored.
+ *   values that get stored, and values beyond MAX_THRESH_MMOL are rejected.
  * - 2026-05-16: Initial implementation of first-run setup wizard.
  * - 2026-05-23: Added trend window step (step 4) — lets users choose how many
  *               readings to display in the main graph during first-run setup.
@@ -968,6 +968,8 @@ begin
 end;
 
 function TfWizard.ValidateThresholds(out errMsg: string): boolean;
+const
+  MAX_THRESH_MMOL = 1000; // far past any glucose value
 var
   hiF, loF: single;
   hiI, loI: integer;
@@ -977,13 +979,14 @@ begin
 
   if rbMmol.Checked then
   begin
-    if not TryStrToFloat(eHi.Text, hiF) or (hiF <= 0) then
+    // The upper bound keeps the mg/dL conversion below inside integer range.
+    if not TryStrToFloat(eHi.Text, hiF) or (hiF <= 0) or (hiF > MAX_THRESH_MMOL) then
     begin
       errMsg := WZ_ERR_THRESH_HI;
       Result := false;
       Exit;
     end;
-    if not TryStrToFloat(eLo.Text, loF) or (loF <= 0) then
+    if not TryStrToFloat(eLo.Text, loF) or (loF <= 0) or (loF > MAX_THRESH_MMOL) then
     begin
       errMsg := WZ_ERR_THRESH_LO;
       Result := false;
