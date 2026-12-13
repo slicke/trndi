@@ -34,6 +34,10 @@
  *   license terms.
  *
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
+ *
+ * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-01: Added BG_MGDL_PER_MMOL as the single mmol/L to mg/dL
+ *   factor; BG_CONVERTIONS derives from it.
  *)
 type
 

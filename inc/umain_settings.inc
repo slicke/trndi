@@ -36,6 +36,7 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-13: miSettingsClick does nothing while a re-login is running.
  * - 2026-11-04: Load/save main.hide_from_capture and apply it to the
  *   main and floating windows (TfBG.CreateWnd, ApplyCaptureExclusion).
  * - 2026-10-08: The macOS About dialog is translated, shows the bundled icon
@@ -1092,6 +1093,12 @@ var
   needsRestart: boolean;
   origAPI, origTarget: string;
 begin
+  // The window stays live while the re-login browser runs and while the
+  // reconnect waits for its workers; a backend or password saved then would
+  // be overwritten by the captured login.
+  if FReloginBusy then
+    Exit;
+
   origAPI := native.GetSetting('remote.type');
   origTarget := native.GetSetting('remote.target');
 

@@ -36,6 +36,11 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-13: Re-login hardening: it is offered only for the backend and
+ *   target the live api was created from, never from inside a fetch that is
+ *   still applying, and a login captured while Settings changed the backend
+ *   is discarded. ReconnectApi drains the workers again after unloading
+ *   extensions and drops the cached readings.
  * - 2026-09-20: Added NotifyExtensionsAlert, the extension-side twin of
  *   WebPublishAlert.
  * - 2026-09-29: Added WebCommand (and WebSettingsToJSON/WebSnoozeJSON), the
@@ -602,6 +607,7 @@ begin
   // legacy settings stored, and instantiates the matching backend class.
   remoteType := native.GetSetting('remote.type');
   api := CreateBackend(remoteType, apiTarget, apiCreds);
+  FApiSetupKey := remoteType + '|' + apiTarget;
   if api = nil then
   begin
     Result := false;
@@ -1442,7 +1448,11 @@ end;
 
 function TfBG.ApiSupportsWebLogin: boolean;
 begin
-  Result := Assigned(api) and TrndiAPIClass(api.ClassType).supportsWebLogin;
+  // Not when Settings has saved another backend or target that waits for a
+  // restart: the captured login would be stored as that one's credentials.
+  Result := Assigned(api) and TrndiAPIClass(api.ClassType).supportsWebLogin
+    and (FApiSetupKey = native.GetSetting('remote.type') + '|'
+    + native.GetSetting('remote.target'));
 end;
 
 {------------------------------------------------------------------------------
@@ -1521,35 +1531,49 @@ procedure TfBG.DeferredOfferRelogin({%H-}Data: PtrInt);
 begin
   if FShuttingDown then
     Exit;
+  // Reached from a modal loop opened while the fetch that queued this is
+  // still applying its readings (an alert dialog): ReconnectApi would wait
+  // on FApiCallInFlight, which that fetch cannot clear until this returns.
+  // Stand down and let the next failed poll offer it again.
+  if FApiCallInFlight then
+  begin
+    FReloginOffered := false;
+    Exit;
+  end;
   OfferWebRelogin(FLastConnectionDetail);
 end;
 
 procedure TfBG.ReconnectApi(const ANewCreds: string);
-begin
-  // Hold off new fetches: with the flag raised only the boot fetch may use
-  // the backend. Then let the workers that still hold the old instance
-  // finish — freeing it under them would crash.
-  FBootConnectPending := true;
-  while FApiCallInFlight or
-    (Assigned(FGlucoseFetchThread) and (not FGlucoseFetchThread.Finished)) or
-    (Assigned(FPredictionThread) and (not FPredictionThread.Finished)) or
-    (Assigned(FHistoryFetchThread) and (not FHistoryFetchThread.Finished)) do
+
+  // Let the workers that still hold the old instance finish — freeing it
+  // under them would crash. False when shutdown cut the wait short.
+  function DrainWorkers: boolean;
   begin
-    if FShuttingDown then
-      Exit;
-    Application.ProcessMessages;
-    Sleep(40);
-  end;
-  if Assigned(FGlucoseFetchThread) then
-  begin
-    SafeThreadJoin(FGlucoseFetchThread);
-    FreeAndNil(FGlucoseFetchThread);
+    Result := false;
+    while FApiCallInFlight or
+      (Assigned(FGlucoseFetchThread) and (not FGlucoseFetchThread.Finished)) or
+      (Assigned(FPredictionThread) and (not FPredictionThread.Finished)) or
+      (Assigned(FHistoryFetchThread) and (not FHistoryFetchThread.Finished)) do
+    begin
+      if FShuttingDown then
+        Exit;
+      Application.ProcessMessages;
+      Sleep(40);
+    end;
+    if Assigned(FGlucoseFetchThread) then
+    begin
+      SafeThreadJoin(FGlucoseFetchThread);
+      FreeAndNil(FGlucoseFetchThread);
+    end;
+    Result := true;
   end;
 
-  // Saved only now, so a rotation from a fetch that was still in flight on
-  // the old login cannot overwrite it.
-  if ANewCreds <> '' then
-    native.SetSetting('remote.creds', ANewCreds);
+begin
+  // Hold off new fetches: with the flag raised only the boot fetch may use
+  // the backend.
+  FBootConnectPending := true;
+  if not DrainWorkers then
+    Exit;
 
   {$ifdef TrndiExt}
   // TJSfuncs holds the api pointer, and ApplyConnectedApi loads extensions
@@ -1557,14 +1581,34 @@ begin
   // nothing dangles and nothing loads twice. A no-op at boot, where they
   // have not been loaded yet.
   if (not IsExtShuttingDown) and (TTrndiExtEngine.Existing <> nil) then
+  begin
     TTrndiExtEngine.Existing.UnloadExtensions;
+    // The unload pumps messages, and a quit prompt declined in there re-arms
+    // the boot fetch: wait out whatever started before the instance goes.
+    if not DrainWorkers then
+      Exit;
+  end;
   FreeAndNil(jsFuncs);
   {$endif}
+
+  // Saved only now, so a rotation from a fetch that was still in flight on
+  // the old login cannot overwrite it.
+  if ANewCreds <> '' then
+    native.SetSetting('remote.creds', ANewCreds);
 
   FreeAndNil(api);
   // The cache belongs to the backend that filled it.
   FHistoryCache := nil;
   FHistoryCacheAt := 0;
+  // So do the readings kept for a fetch that comes back empty: a login to
+  // another account must not fall back on the previous one's values.
+  EnterCriticalSection(FReadingsLock);
+  try
+    FCachedReadingsValid := false;
+    SetLength(FCachedReadings, 0);
+  finally
+    LeaveCriticalSection(FReadingsLock);
+  end;
   if not InitializeAPI then
   begin
     EnterSetupScreen;

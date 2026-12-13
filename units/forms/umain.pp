@@ -36,6 +36,8 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-13: Added FApiSetupKey, the remote.type and remote.target the
+ *   live api was created from.
  * - 2026-12-08: PaintDotLabels: a click shows every reading's value beside
  *   its dot instead of swapping the dots for text. PaintHoverDot draws the
  *   hovered mark ringed, with a label carrying value and time.
@@ -802,6 +804,7 @@ private
                                 // current expired-login episode; cleared
                                 // once the connection is OK again.
   FReloginBusy: boolean;        // The re-login prompt or helper is running
+  FApiSetupKey: string;         // remote.type|remote.target the live api was created from
   FBootRetryPending: boolean;   // A transient boot Connect failure is counting
                                 // down to its next attempt (card on screen).
   FBootRetryAt: TDateTime;      // When that attempt is due.

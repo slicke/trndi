@@ -39,6 +39,8 @@
 
 (*
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-13: The mmol/L thresholds are compared as the rounded mg/dL
+ *   values that get stored.
  * - 2026-05-16: Initial implementation of first-run setup wizard.
  * - 2026-05-23: Added trend window step (step 4) — lets users choose how many
  *               readings to display in the main graph during first-run setup.

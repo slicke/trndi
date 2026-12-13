@@ -17,6 +17,7 @@
  * GitHub: https://github.com/slicke/trndi
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-01: toMMOL and toMGDL derive from BG_MGDL_PER_MMOL.
  * - 2026-08-16: Uses trndi.funcs.core (UI-free helper split) instead of
  *   trndi.funcs.
  *)

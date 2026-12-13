@@ -39,6 +39,9 @@
    Extracted from units/forms/umain.pp.
    Included in the implementation section of umain.pp only.
 *)
+(* MODIFICATION NOTICE (2026-12-13): The hover is dropped when the grid
+   shifts, and the hover label and the expanded value labels are kept inside
+   the trend surface. *)
 (* MODIFICATION NOTICE (2026-08-27): Dot state now lives in the TTrendSlot
    model (TrendSlots/PredictionSlots on TfBG) instead of being encoded into
    the controls' Caption/Hint/Tag/Font.Color; Hint is written as the hover

@@ -17,6 +17,9 @@
  * GitHub: https://github.com/slicke/trndi
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-13: SetTitleColor no longer lets another window evict the
+ *   caption text colour cached for the user badge's window; gBadgeOwner is
+ *   declared beside that cache.
  * - 2026-11-04: SupportsCaptureExclusion/SetCaptureExcluded via
  *   SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE), Windows 10 2004+.
  * - 2026-09-18: The WinHTTP transport (getURL, postURL, TestProxyURL,

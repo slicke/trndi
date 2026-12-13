@@ -35,6 +35,10 @@
  *   license terms.
  *
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
+ *
+ * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-01: The mg/dL conversion uses BG_MGDL_PER_MMOL instead of a
+ *   local 18.0182.
  *)
 // Handle JS functions
 

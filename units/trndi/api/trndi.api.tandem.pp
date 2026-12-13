@@ -36,6 +36,11 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-13: The future-date cutoff in SelectDevice is formatted with
+ *   literal colons, so it compares correctly whatever the locale's time
+ *   separator.
+ * - 2026-12-01: SelectDevice passes over pumps whose maxDateOfEvents lies
+ *   more than a day ahead.
  * - 2026-08-16: Uses trndi.funcs.core (UI-free helper split) instead of
  *   trndi.funcs, and dropped the unused Dialogs import so the unit compiles in
  *   LCL-free (console) builds.

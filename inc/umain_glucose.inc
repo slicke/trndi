@@ -36,6 +36,8 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-13: RequestHistoryFetch and UpdatePredictionLabel start no
+ *   worker while FBootConnectPending is set.
  * - 2026-08-21: setDarkMode is in the native base contract now, so the
  *   {$ifdef windows} argument splice is gone - the handle is passed
  *   unconditionally and ignored off-Windows.
