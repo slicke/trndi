@@ -36,6 +36,11 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-13: Added FApiSetupKey, the remote.type and remote.target the
+ *   live api was created from.
+ * - 2026-12-08: PaintDotLabels: a click shows every reading's value beside
+ *   its dot instead of swapping the dots for text. PaintHoverDot draws the
+ *   hovered mark ringed, with a label carrying value and time.
  * - 2026-11-24: ToggleFullscreenMac no longer crashes in the background.
  * - 2026-11-24: The clock trades places with the reading, in a window and in
  *   fullscreen alike (SetClockSwap); lVal.Caption is never the time any more.
@@ -795,6 +800,11 @@ private
   FBootConnectNeedsUser: boolean; // ..and whether the backend called it the
                                 // user's to fix (TrndiAPI.errorNeedsUser)
   FBootFetchAttempts: integer;  // tBootFetch ticks since the last ArmBootFetch
+  FReloginOffered: boolean;     // The re-login prompt was shown for the
+                                // current expired-login episode; cleared
+                                // once the connection is OK again.
+  FReloginBusy: boolean;        // The re-login prompt or helper is running
+  FApiSetupKey: string;         // remote.type|remote.target the live api was created from
   FBootRetryPending: boolean;   // A transient boot Connect failure is counting
                                 // down to its next attempt (card on screen).
   FBootRetryAt: TDateTime;      // When that attempt is due.
@@ -952,15 +962,16 @@ private
     // same-dot can be required before acting (mirrors per-control Click).
   FDownIsPredict: boolean;
   FDownDotIx: integer;
-    // All reading dots expand together into their value text on click; this is
-    // that shared state. Relayouts collapse it (see tResizeTimer).
+    // A click on a reading dot shows every reading's value beside its dot
+    // (PaintDotLabels); this is that shared state. Relayouts clear it (see
+    // tResizeTimer).
   FDotsExpanded: boolean;
     // History slot the mouse is over (1-based like TrendSlots; 0 = none).
-    // TrendSurfacePaint draws that reading as a larger disc with its value
-    // inside (PaintHoverDot) instead of showing a tooltip.
+    // TrendSurfacePaint draws that reading ringed, with a label carrying
+    // its value and time (PaintHoverDot).
   FHoverDotIx: integer;
     // Prediction slot the mouse is over, as its PredictionSlots index + 1
-    // (0 = none). Drawn as a hollow ring with the value inside.
+    // (0 = none). Drawn ringed, with a hollow label (PaintHoverDot).
   FHoverPredictIx: integer;
   FDotWindowMenu: TMenuItem; // Trend window submenu (built once on first popup)
   multi: boolean; // Multi user
@@ -1036,6 +1047,28 @@ private
       Runs after the worker has left Synchronize so a quit from the dialog
       does not wait on a parked thread. }
   procedure DeferredBootConnectFailure(Data: PtrInt);
+  {** True when the running backend offers an assisted browser login
+      (TrndiAPI.supportsWebLogin), i.e. an expired login can be renewed
+      straight from the main window. }
+  function ApiSupportsWebLogin: boolean;
+  {** Ask whether to log in again, explaining AReason, then run the backend's
+      login helper, store the captured credential and reconnect with it.
+      Returns @true once the reconnect is under way; @false when the user
+      declined, the helper failed (already explained), or a prompt is
+      already open. }
+  function OfferWebRelogin(const AReason: string): boolean;
+  {** Called with each fetch error: when the backend rejected its saved
+      login and can renew it in a browser, queue the re-login prompt once
+      per episode. }
+  procedure MaybeOfferRelogin(const ErrorText: string);
+  {** Queued by MaybeOfferRelogin so the prompt runs from the message loop,
+      not from inside a worker's Synchronize. }
+  procedure DeferredOfferRelogin(Data: PtrInt);
+  {** Replace api with a fresh instance built from the stored settings and
+      run the boot connect again. Waits for workers still using the old
+      instance. Falls back to the setup screen when the backend cannot be
+      created. ANewCreds, when not empty, is stored as the credential first. }
+  procedure ReconnectApi(const ANewCreds: string);
   {** True when a boot Connect error reads as transient (network down, DNS,
       timeout, empty answer) rather than something only the user can fix
       (wrong address, rejected login, unreadable token). }
@@ -1197,17 +1230,23 @@ private
   {** Clears the hovered dot when the mouse leaves it. The surface is
       hit-transparent between dots, so this also fires dot to dot. }
   procedure TrendSurfaceMouseLeave({%H-}Sender: TObject);
-  {** The hovered history slot if it should be drawn as a value disc right
-      now (visible reading, not expanded, not in privacy mode), else 0. }
+  {** The hovered history slot if it should get its ring and label right
+      now (visible reading, not in privacy mode), else 0. }
   function ActiveHoverDot: integer;
-  {** The hovered prediction slot (0-based) if it should be drawn as a value
-      ring right now (visible forecast, not in privacy mode), else -1. }
+  {** The hovered prediction slot (0-based) if it should get its ring and
+      label right now (visible forecast, not in privacy mode), else -1. }
   function ActivePredictHover: integer;
-  {** Draw ASlot as an enlarged mark with its value inside, centred on its
-      layout box ARect, on top of the rest of the trend: a solid disc for a
-      reading, a hollow ring for a forecast (APredict). }
+  {** Draw ASlot's mark in its layout box ARect at full strength inside a
+      ring, with a label above it (below when there is no room) carrying the
+      value and its time: filled for a reading, hollow for a forecast
+      (APredict). Drawn on top of the rest of the trend. }
   procedure PaintHoverDot(ACanvas: TCanvas; ASlot: PTrendSlot;
     const ARect: TRect; APredict: boolean; AFontName: string);
+  {** Draw every visible reading's value beside its dot, above or below
+      depending on where the curve leaves room, thinned out when the dots
+      sit closer than the values are wide. AHoverIx (0 = none) is left to
+      PaintHoverDot. }
+  procedure PaintDotLabels(ACanvas: TCanvas; AHoverIx: integer);
   {** Mark empty trend slots that provably sit between two real readings as
       sensor gaps (dkGap). Interior emptiness always qualifies; a leading run
       (the oldest slots) qualifies when AHasOlder reports a reading beyond the

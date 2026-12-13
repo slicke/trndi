@@ -36,6 +36,11 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-13: Re-login hardening: it is offered only for the backend and
+ *   target the live api was created from, never from inside a fetch that is
+ *   still applying, and a login captured while Settings changed the backend
+ *   is discarded. ReconnectApi drains the workers again after unloading
+ *   extensions and drops the cached readings.
  * - 2026-09-20: Added NotifyExtensionsAlert, the extension-side twin of
  *   WebPublishAlert.
  * - 2026-09-29: Added WebCommand (and WebSettingsToJSON/WebSnoozeJSON), the
@@ -602,6 +607,7 @@ begin
   // legacy settings stored, and instantiates the matching backend class.
   remoteType := native.GetSetting('remote.type');
   api := CreateBackend(remoteType, apiTarget, apiCreds);
+  FApiSetupKey := remoteType + '|' + apiTarget;
   if api = nil then
   begin
     Result := false;
@@ -803,12 +809,11 @@ begin
   // And the reading age on the left, the mirror image: "3 min", or the clock
   // time over "last reading".
   // Its Font is the top band's face — the TIR badge and the fullscreen clock
-  // copy it, as they copied lAgo's. No bar: an age has no share to fill.
+  // copy it, as they copied lAgo's.
   FAgoBadge := TStatBadge.Create(Self);
   FAgoBadge.Name := 'lAgo';
   FAgoBadge.Parent := Self;
   FAgoBadge.Alignment := taLeftJustify;
-  FAgoBadge.ShowBar := false;
   FAgoBadge.PopupMenu := pmSettings;
   FAgoBadge.OnClick := @lAgoClick;
   FAgoBadge.OnDblClick := @lDiffDblClick;
@@ -1393,6 +1398,11 @@ var
 begin
   if FShuttingDown then
     Exit;
+  // A browser re-login is already recovering from an earlier failure and
+  // reconnects by itself. Carrying on would find both it and Settings
+  // unavailable, read that as a cancelled setup and close Trndi.
+  if FReloginBusy then
+    Exit;
 
   // The worker has left Synchronize by now (ApplyConnectResult queued this
   // call and returned); reap it so the api it used can be replaced below.
@@ -1413,7 +1423,16 @@ begin
     Exit;
   end;
 
-  ShowMessage(FBootConnectError);
+  // An expired login the backend can renew in a browser (CareLink): offer
+  // that first, so the usual fix skips Settings, Test and Save. Declining,
+  // or a helper that fails, continues to Settings as before.
+  if FBootConnectNeedsUser and ApiSupportsWebLogin then
+  begin
+    if OfferWebRelogin(FBootConnectError) then
+      Exit;
+  end
+  else
+    ShowMessage(FBootConnectError);
 
   prevSetup := native.GetSetting('remote.type') + '|' + native.GetSetting('remote.target') +
     '|' + native.GetSetting('remote.creds');
@@ -1429,10 +1448,172 @@ begin
     Exit;
   end;
 
+  ReconnectApi('');
+end;
+
+function TfBG.ApiSupportsWebLogin: boolean;
+begin
+  // Not when Settings has saved another backend or target that waits for a
+  // restart: the captured login would be stored as that one's credentials.
+  Result := Assigned(api) and TrndiAPIClass(api.ClassType).supportsWebLogin
+    and (FApiSetupKey = native.GetSetting('remote.type') + '|'
+    + native.GetSetting('remote.target'));
+end;
+
+{------------------------------------------------------------------------------
+  Re-login from the main window
+  -----------------------------
+  An expired CareLink login used to mean: error dialog, Settings, "Get CareLink
+  token…", a confirmation, the browser sign-in, Test, Save — and at runtime a
+  restart on top, since changed credentials only apply after one. The prompt
+  below goes straight from the error to the browser sign-in and reconnects
+  with the captured credential in place.
+ ------------------------------------------------------------------------------}
+function TfBG.OfferWebRelogin(const AReason: string): boolean;
+var
+  cls: TrndiAPIClass;
+  cred, reason, startType, startTarget: string;
+begin
+  Result := false;
+  if FReloginBusy or FShuttingDown or (not ApiSupportsWebLogin) then
+    Exit;
+  cls := TrndiAPIClass(api.ClassType);
+  FReloginBusy := true;
+  try
+    // The dialog renders HTML; the backend's text must not read as markup.
+    reason := Trim(AReason);
+    reason := StringReplace(reason, '&', '&amp;', [rfReplaceAll]);
+    reason := StringReplace(reason, '<', '&lt;', [rfReplaceAll]);
+    reason := StringReplace(reason, '>', '&gt;', [rfReplaceAll]);
+    reason := StringReplace(reason, #13#10, sHTMLLineBreak, [rfReplaceAll]);
+    reason := StringReplace(reason, #10, sHTMLLineBreak, [rfReplaceAll]);
+    if reason <> '' then
+      reason := reason + sHTMLLineBreak + sHTMLLineBreak;
+    if not SlickeMsgYesNo(RS_RELOGIN_TITLE, reason + RS_RELOGIN_ASK, uxmtInformation) then
+      Exit;
+    if FShuttingDown then
+      Exit;
+
+    // The window stays live while the browser runs, so Settings can be
+    // opened and saved meanwhile. A login captured for the backend that was
+    // configured when it started must not land on a different one.
+    startType := native.GetSetting('remote.type');
+    startTarget := native.GetSetting('remote.target');
+
+    if (not CaptureWebLogin(cls, cred)) or FShuttingDown then
+      Exit;
+
+    if (native.GetSetting('remote.type') <> startType)
+      or (native.GetSetting('remote.target') <> startTarget) then
+    begin
+      TrndiDLog('OfferWebRelogin: backend changed during the login — discarding it');
+      Exit;
+    end;
+
+    ReconnectApi(cred);
+    Result := true;
+  finally
+    FReloginBusy := false;
+  end;
+end;
+
+procedure TfBG.MaybeOfferRelogin(const ErrorText: string);
+begin
+  if FReloginOffered or FReloginBusy or FShuttingDown or firstboot then
+    Exit;
+  // The backend's own verdict only: a dead network must not open a browser.
+  if not (Assigned(api) and api.errorNeedsUser and (api.errormsg = ErrorText)) then
+    Exit;
+  if not ApiSupportsWebLogin then
+    Exit;
+  // Once per episode: every later poll fails the same way. The badge click
+  // offers it again; a connection that recovers re-arms it.
+  FReloginOffered := true;
+  Application.QueueAsyncCall(@DeferredOfferRelogin, 0);
+end;
+
+procedure TfBG.DeferredOfferRelogin({%H-}Data: PtrInt);
+begin
+  if FShuttingDown then
+    Exit;
+  // Reached from a modal loop opened while the fetch that queued this is
+  // still applying its readings (an alert dialog): ReconnectApi would wait
+  // on FApiCallInFlight, which that fetch cannot clear until this returns.
+  // Stand down and let the next failed poll offer it again.
+  if FApiCallInFlight then
+  begin
+    FReloginOffered := false;
+    Exit;
+  end;
+  OfferWebRelogin(FLastConnectionDetail);
+end;
+
+procedure TfBG.ReconnectApi(const ANewCreds: string);
+
+  // Let the workers that still hold the old instance finish — freeing it
+  // under them would crash. False when shutdown cut the wait short.
+  function DrainWorkers: boolean;
+  begin
+    Result := false;
+    while FApiCallInFlight or
+      (Assigned(FGlucoseFetchThread) and (not FGlucoseFetchThread.Finished)) or
+      (Assigned(FPredictionThread) and (not FPredictionThread.Finished)) or
+      (Assigned(FHistoryFetchThread) and (not FHistoryFetchThread.Finished)) do
+    begin
+      if FShuttingDown then
+        Exit;
+      Application.ProcessMessages;
+      Sleep(40);
+    end;
+    if Assigned(FGlucoseFetchThread) then
+    begin
+      SafeThreadJoin(FGlucoseFetchThread);
+      FreeAndNil(FGlucoseFetchThread);
+    end;
+    Result := true;
+  end;
+
+begin
+  // Hold off new fetches: with the flag raised only the boot fetch may use
+  // the backend.
+  FBootConnectPending := true;
+  if not DrainWorkers then
+    Exit;
+
+  {$ifdef TrndiExt}
+  // TJSfuncs holds the api pointer, and ApplyConnectedApi loads extensions
+  // again once the new instance connects. Unload them with the old one so
+  // nothing dangles and nothing loads twice. A no-op at boot, where they
+  // have not been loaded yet.
+  if (not IsExtShuttingDown) and (TTrndiExtEngine.Existing <> nil) then
+  begin
+    TTrndiExtEngine.Existing.UnloadExtensions;
+    // The unload pumps messages, and a quit prompt declined in there re-arms
+    // the boot fetch: wait out whatever started before the instance goes.
+    if not DrainWorkers then
+      Exit;
+  end;
+  FreeAndNil(jsFuncs);
+  {$endif}
+
+  // Saved only now, so a rotation from a fetch that was still in flight on
+  // the old login cannot overwrite it.
+  if ANewCreds <> '' then
+    native.SetSetting('remote.creds', ANewCreds);
+
   FreeAndNil(api);
   // The cache belongs to the backend that filled it.
   FHistoryCache := nil;
   FHistoryCacheAt := 0;
+  // So do the readings kept for a fetch that comes back empty: a login to
+  // another account must not fall back on the previous one's values.
+  EnterCriticalSection(FReadingsLock);
+  try
+    FCachedReadingsValid := false;
+    SetLength(FCachedReadings, 0);
+  finally
+    LeaveCriticalSection(FReadingsLock);
+  end;
   if not InitializeAPI then
   begin
     EnterSetupScreen;
@@ -1454,6 +1635,10 @@ end;
 procedure TfBG.ResumeBootAfterCancelledClose;
 begin
   if firstboot or (api = nil) or (not FBootConnectPending) then
+    Exit;
+  // The re-login in progress ends in ReconnectApi, which arms the boot fetch
+  // itself; one armed here would retry on the login that just failed.
+  if FReloginBusy then
     Exit;
   // A retry countdown was already waiting: let it fire now rather than arm
   // a second boot fetch beside it.

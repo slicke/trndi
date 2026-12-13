@@ -42,8 +42,8 @@ unit uconf;
 interface
 
 uses
-  Classes, SysUtils, StdCtrls, ExtCtrls, Graphics, Spin, Forms, razer.chroma,
-  trndi.theme;
+  Classes, SysUtils, StdCtrls, ExtCtrls, ComCtrls, Graphics, Spin, Forms,
+  razer.chroma, trndi.theme, trndi.api;
 
 const
   RS_DEFAULT_ACCOUNT = 'Default';
@@ -96,6 +96,7 @@ type
     lArch: TLabel;
     lExtCount: TLabel;
     tsExt: TPanel;
+    tsGeneral: TTabSheet;
     Chroma: TRazerChromaBase;
     // Deferred TTS voice selection (see real uconf: EnsureTTSVoices)
     pendingTTSVoiceIndex: integer;
@@ -266,6 +267,7 @@ type
     procedure UpdatePredictionStates;
     procedure ApplyRangeBounds;
     procedure CommitUserAccounts;
+    procedure SelectPage(APage: TTabSheet);
 
     constructor Create(AOwner: TComponent = nil);
     destructor Destroy; override;
@@ -275,8 +277,21 @@ type
 procedure ListLanguageFiles(list: TStrings; const Path: string);
 function GetLanguageName(const ACode: string): string;
 function ExtractLangCode(const AText: string): string;
+// Re-login helper (see real uconf); never captures anything in tests.
+function CaptureWebLogin(ACls: TrndiAPIClass; out ACred: string): boolean;
 
 implementation
+
+procedure TfConf.SelectPage(APage: TTabSheet);
+begin
+  // no-op in tests
+end;
+
+function CaptureWebLogin(ACls: TrndiAPIClass; out ACred: string): boolean;
+begin
+  ACred := '';
+  Result := false;
+end;
 
 procedure TfConf.cbSysChange(Sender: TObject);
 begin

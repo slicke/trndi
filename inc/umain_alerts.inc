@@ -461,6 +461,10 @@ var
 begin
   FLastConnectionStatus := StatusText;
   FLastConnectionColor := BadgeColor;
+  // A working connection ends the expired-login episode; the next one may
+  // prompt for a re-login again.
+  if StatusText = RS_CONN_OK then
+    FReloginOffered := false;
   NotifyExtensionsConnection(StatusText);
   displayStatus := StatusText;
   displayColor := BadgeColor;
@@ -655,6 +659,15 @@ var
   details: string;
 begin
   details := Trim(FLastConnectionDetail);
+  // An expired login the backend can renew: the details are the reason, and
+  // the fix is one click away (also the way back after declining the
+  // automatic prompt).
+  if (FLastConnectionStatus = RS_CONN_AUTH_EXPIRED) and Assigned(api) and
+    api.errorNeedsUser and ApiSupportsWebLogin then
+  begin
+    OfferWebRelogin(details);
+    Exit;
+  end;
   if details = '' then
   begin
     if FLastConnectionStatus = RS_CONN_OK then

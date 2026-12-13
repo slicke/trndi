@@ -89,7 +89,7 @@
  *   to linger with no way to delete them. The account panel's own Save button
  *   was removed — with edits staged automatically it had nothing left to do.
  * - 2026-08-20: The Multi User tab is laid out like the Extensions tab:
- *   accounts list on the left, an Account Settings column on the right with
+ *   accounts list on the left, an Account settings column on the right with
  *   the account name as its header and Remove at its foot, Add and help
  *   underneath. The wrapper panels inside the old bottom strip are gone.
  *)
@@ -266,7 +266,6 @@ TfConf = class(TForm)
   gbNetwork: TGroupBox;
   gbOverride1: TGroupBox;
   gbSettings: TGroupBox;
-  Label17: TLabel;
   Label33: TLabel;
   Label34: TLabel;
   Label35: TLabel;
@@ -277,7 +276,6 @@ TfConf = class(TForm)
   lConfigPredict: TLabel;
   lHiOver3: TLabel;
   lLounder2: TLabel;
-  lProxyTitle: TLabel;
   lSettingsHelp: TLabel;
   lSysWarnInfo: TLabel;
   lProxyDesc: TLabel;
@@ -285,7 +283,6 @@ TfConf = class(TForm)
   Panel20: TPanel;
   Panel25: TPanel;
   Panel26: TPanel;
-  Panel27: TPanel;
   Panel3: TPanel;
   PanelProxyActions: TPanel;
   pDecimal: TPanel;
@@ -357,7 +354,6 @@ TfConf = class(TForm)
   fsHiRange: TFloatSpinEdit;
   fsLo: TFloatSpinEdit;
   fsLoRange: TFloatSpinEdit;
-  gbDisplayPrefs: TGroupBox;
   gbGraphDots: TGroupBox;
   gbGraphOverlays: TGroupBox;
   gbMulti: TGroupBox;
@@ -392,7 +388,6 @@ TfConf = class(TForm)
   Label26: TLabel;
   Label27: TLabel;
   Label28: TLabel;
-  Label29: TLabel;
   Label30: TLabel;
   Label31: TLabel;
   Label32: TLabel;
@@ -433,7 +428,6 @@ TfConf = class(TForm)
   Label12: TLabel;
   Label15: TLabel;
   lPass: TLabel;
-  lUserTrack: TLabel;
   Label4: TLabel;
   Label6: TLabel;
   Label9: TLabel;
@@ -753,15 +747,16 @@ private
   {** Flip the page control to APage and rewrite the header title and
       description. Idempotent; the one place a nav choice takes effect. }
   procedure ActivateNavPage(APage: TTabSheet);
-  {** Activate a page through the sidebar, keeping tree selection, page
-      control and header in step. }
-  procedure SelectPage(APage: TTabSheet);
 public
   chroma: TRazerChromaBase;
   {** Saved TTS voice selection, applied by EnsureTTSVoices once the voice
       list has actually been enumerated (deferred to the Accessibility tab). }
   pendingTTSVoiceIndex: integer;
   pendingTTSVoiceName: string;
+  {** Activate a page through the sidebar, keeping tree selection, page
+      control and header in step. Public so the main window can open
+      Settings on a specific page. }
+  procedure SelectPage(APage: TTabSheet);
   procedure EnsureTTSVoices;
   procedure PopulateChromaDevices;
   procedure UpdatePredictionStates;
@@ -875,7 +870,6 @@ RS_PAGE_ACCOUNTS = 'Accounts';
 RS_PAGE_SYSTEM = 'System';
 RS_PAGE_GRAPH_COLORS = 'Graph';
 RS_PAGE_ABOUT = 'About';
-RS_PD_ESSENTIALS = 'The settings most people look for, collected in one place.';
 RS_PD_DATASOURCE = 'Where Trndi fetches your readings from, and the login it uses.';
 RS_PD_PROXY = 'Route Trndi''s network traffic through a proxy server.';
 RS_PD_RANGES = 'Your unit, your high/low limits and your ideal target range.';
@@ -1232,6 +1226,14 @@ fConf: TfConf;
 procedure ListLanguageFiles(list: TStrings; const Path: string);
 function GetLanguageName(const ACode: string): string;
 function ExtractLangCode(const AText: string): string;
+{** The settings form's localized texts for the assisted CareLink login. }
+function ConfWebLoginTexts: TWebLoginTexts;
+{** Re-login from the main window: run the backend's login helper without a
+    confirmation (the caller already asked), with the settings form's texts.
+    On failure the error and the manual instructions are shown. Lives here so
+    the main window needs neither trndi.weblogin nor the texts.
+    @returns(@true with the captured credential in ACred) }
+function CaptureWebLogin(ACls: TrndiAPIClass; out ACred: string): boolean;
 
 implementation
 
@@ -1351,7 +1353,6 @@ begin
   tsSystem.Caption := RS_PAGE_SYSTEM;
   tsGraphColors.Caption := RS_PAGE_GRAPH_COLORS;
   tsAbout.Caption := RS_PAGE_ABOUT;
-  Label17.Caption := RS_ESSENTIALS_INTRO;
   edSearch.TextHint := RS_NAV_SEARCH;
   lHelpMore.Caption := RS_HELP_MORE;
   lHelpText.Caption := RS_HELP_IDLE;
@@ -1509,7 +1510,7 @@ end;
 function TfConf.PageDescription(APage: TTabSheet): string;
 begin
   if APage = tsCommon then
-    Result := RS_PD_ESSENTIALS
+    Result := RS_ESSENTIALS_INTRO
   else
   if APage = tsGeneral then
     Result := RS_PD_DATASOURCE
@@ -1563,9 +1564,23 @@ begin
 end;
 
 procedure TfConf.ActivateNavPage(APage: TTabSheet);
+var
+  node: TTreeNode;
+  title: string;
 begin
   pcMain.ActivePage := APage;
-  lPageTitle.Caption := APage.Caption;
+  // The title comes from the nav row, not the tab sheet: once the sheet has
+  // a handle Cocoa hands its caption back with the "&" stripped ("Music &
+  // links" -> "Music  links"). The page caption is only the fallback for a
+  // page that is not in the tree.
+  title := APage.Caption;
+  for node in tvNav.Items do
+    if node.Data = Pointer(APage) then
+    begin
+      title := node.Text;
+      Break;
+    end;
+  lPageTitle.Caption := title;
   lPageDesc.Caption := PageDescription(APage);
   HighlightSearchMatch;
   ShowHelpFor(nil); // Help from the previous page must not linger
@@ -3025,25 +3040,39 @@ end;
   fallback) lives in trndi.weblogin so the settings form and the first-run
   wizard behave the same; this handler only supplies the localized texts.
 ------------------------------------------------------------------------------}
-procedure TfConf.bLoginClick(Sender: TObject);
+function ConfWebLoginTexts: TWebLoginTexts;
+begin
+  Result.RunTitle   := RS_WEBLOGIN_RUN_TITLE;
+  Result.RunPrompt  := RS_WEBLOGIN_RUN_PROMPT;
+  Result.Installing := RS_WEBLOGIN_INSTALLING;
+  Result.Waiting    := RS_WEBLOGIN_WAITING;
+  Result.CapturedOK := RS_WEBLOGIN_OK;
+  Result.FailTitle  := RS_WEBLOGIN_FAIL_TITLE;
+  Result.NoScript   := RS_WEBLOGIN_NOSCRIPT;
+  Result.NoNode     := RS_WEBLOGIN_NONODE;
+  Result.NpmFailed  := RS_WEBLOGIN_NPM_FAIL;
+  Result.NoOutput   := RS_WEBLOGIN_NO_OUTPUT;
+  Result.BadOutput  := RS_WEBLOGIN_BAD_OUTPUT;
+  Result.HelpTitle  := RS_WEBLOGIN_TITLE;
+  Result.HelpBody   := RS_WEBLOGIN_HELP;
+end;
+
+function CaptureWebLogin(ACls: TrndiAPIClass; out ACred: string): boolean;
 var
   T: TWebLoginTexts;
+  res: TWebLoginResult;
 begin
-  T.RunTitle   := RS_WEBLOGIN_RUN_TITLE;
-  T.RunPrompt  := RS_WEBLOGIN_RUN_PROMPT;
-  T.Installing := RS_WEBLOGIN_INSTALLING;
-  T.Waiting    := RS_WEBLOGIN_WAITING;
-  T.CapturedOK := RS_WEBLOGIN_OK;
-  T.FailTitle  := RS_WEBLOGIN_FAIL_TITLE;
-  T.NoScript   := RS_WEBLOGIN_NOSCRIPT;
-  T.NoNode     := RS_WEBLOGIN_NONODE;
-  T.NpmFailed  := RS_WEBLOGIN_NPM_FAIL;
-  T.NoOutput   := RS_WEBLOGIN_NO_OUTPUT;
-  T.BadOutput  := RS_WEBLOGIN_BAD_OUTPUT;
-  T.HelpTitle  := RS_WEBLOGIN_TITLE;
-  T.HelpBody   := RS_WEBLOGIN_HELP;
+  T := ConfWebLoginTexts;
+  res := CaptureWebLoginCredential(ACls, T, nil, ACred);
+  Result := res = wlrOK;
+  if not Result then
+    ExplainWebLoginFailure(ACls, res, T);
+end;
 
-  RunAssistedWebLogin(selectedAPIClass, bLogin, ePass, RS_WEBLOGIN_BUTTON, T, Self);
+procedure TfConf.bLoginClick(Sender: TObject);
+begin
+  RunAssistedWebLogin(selectedAPIClass, bLogin, ePass, RS_WEBLOGIN_BUTTON,
+    ConfWebLoginTexts, Self);
 end;
 
 procedure TfConf.bTestSpeechClick(Sender: TObject);

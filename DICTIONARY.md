@@ -38,12 +38,12 @@ An array of multiple `BGReading` objects, typically representing a timeline of g
 #### **mmol/L** (Millimoles per Liter)
 Standard unit for blood glucose measurement used internationally, particularly in Europe, Canada, and Australia.
 - Normal range typically: 4.0-7.8 mmol/L
-- Conversion: `mg/dL × 0.0555 = mmol/L`
+- Conversion: `mg/dL ÷ 18.0156 = mmol/L`
 
 #### **mg/dL** (Milligrams per Deciliter)
 Unit for blood glucose measurement primarily used in the United States.
 - Normal range typically: 70-140 mg/dL
-- Conversion: `mmol/L × 18.0182 = mg/dL`
+- Conversion: `mmol/L × 18.0156 = mg/dL` (glucose weighs 180.156 g/mol)
 
 ### **BGTrend** (Trend Direction)
 The direction and rate of glucose change, represented by arrows:

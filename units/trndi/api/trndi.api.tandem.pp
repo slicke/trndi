@@ -36,6 +36,11 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-13: The future-date cutoff in SelectDevice is formatted with
+ *   literal colons, so it compares correctly whatever the locale's time
+ *   separator.
+ * - 2026-12-01: SelectDevice passes over pumps whose maxDateOfEvents lies
+ *   more than a day ahead.
  * - 2026-08-16: Uses trndi.funcs.core (UI-free helper split) instead of
  *   trndi.funcs, and dropped the unused Dialogs import so the unit compiles in
  *   LCL-free (console) builds.
@@ -747,6 +752,7 @@ var
   fallbackId: string;
   pumpDate: string;
   bestDate: string;
+  futureCutoff: string;
   authHeaders: TStringList;
 begin
   Result := False;
@@ -799,6 +805,10 @@ begin
       // Select the pump with the most recent data. maxDateOfEvents is an
       // ISO-8601 timestamp, so string comparison orders correctly; pumps
       // that never uploaded lack it and are only used as a last resort.
+      // A pump whose clock once stood far in the future keeps reporting that
+      // date after the clock is corrected, so a date more than a day ahead
+      // says nothing about which pump is in use and is passed over too.
+      futureCutoff := FormatDateTime('yyyy-mm-dd"T"hh":"nn":"ss', Now + 1);
       bestDate := '';
       fallbackId := '';
       for i := 0 to pumpsArray.Count - 1 do
@@ -812,6 +822,11 @@ begin
         if fallbackId = '' then
           fallbackId := assignmentId;
         pumpDate := pumpObj.Get('maxDateOfEvents', '');
+        if pumpDate > futureCutoff then
+        begin
+          log('Tandem.SelectDevice: ignoring future maxDateOfEvents=' + pumpDate);
+          Continue;
+        end;
         if (pumpDate <> '') and ((bestDate = '') or (pumpDate > bestDate)) then
         begin
           bestDate := pumpDate;

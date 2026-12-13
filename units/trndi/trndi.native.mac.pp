@@ -2178,8 +2178,26 @@ begin
   end;
 
   gUserBadgeNick := nick;
-  gUserBadgeBg := bg;
-  gUserBadgeFg := textColor;
+  // clNone: the account has no colour; a subtle theme-aware chip keeps the
+  // name legible on the default title bar.
+  if bg = clNone then
+  begin
+    if isDarkMode then
+    begin
+      gUserBadgeBg := RGBToColor(64, 64, 68);
+      gUserBadgeFg := clWhite;
+    end
+    else
+    begin
+      gUserBadgeBg := RGBToColor(228, 228, 231);
+      gUserBadgeFg := clBlack;
+    end;
+  end
+  else
+  begin
+    gUserBadgeBg := bg;
+    gUserBadgeFg := textColor;
+  end;
 
   if gUserBadgeBridge = nil then
     gUserBadgeBridge := TTrndiWakeBridge.Create;

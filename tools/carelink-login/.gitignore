@@ -1,4 +1,4 @@
-# Node dependencies (Puppeteer downloads a Chromium browser here — large)
+# Node dependencies
 node_modules/
 
 # npm debug output

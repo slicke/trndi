@@ -142,8 +142,10 @@ little smaller, step by step, so the newest reading stands out and the row
 reads as a direction at a glance (see [Hacks](guides/Hacks.md) to turn the
 fade off).
 
-**How to use them**: Hover over a dot to see its value in a tooltip, or click it
-to swap the dot for the actual number. (Both are disabled in privacy mode.)
+**How to use them**: Hover over a dot to see its value and the time it was
+measured in a small label above it. Click a dot to show every value beside its
+dot, and click again to hide them. A forecast × gets an outlined label instead
+of a filled one. (Both are disabled in privacy mode.)
 
 **Connecting the dots**: If you prefer a continuous trace, *Settings → Trend graph →
 Draw a line connecting the trend dots* joins the dots with a subtle curve drawn
@@ -301,10 +303,11 @@ sugar has been in your target range: the percentage with a small `in range`
 caption under it. With *Show mean* on, the average over the same window sits
 to its left as `avg 6.4`. The percentage turns green once you are above the
 good threshold and red below the bad one; in between it stays in the quiet
-sub-text colour. Hover over the badge to see a thin upright bar on its right
-edge filled from the bottom to the same share and a tip naming the window it
-covers; click it to see how the readings in that window split across your
-limits, with the average, lowest and highest. In a
+sub-text colour. Hover over the badge and the `in range` caption shows where
+the rest of the time went instead: `↓3%  ↑12%` means 3% below the range and
+12% above it (the mean steps aside meanwhile). A tip names the window it all
+covers; click the badge to see how the readings in that window split across
+your limits, with the average, lowest and highest. In a
 narrow window the `avg` word and then the mean give way so the percentage
 always fits.
 - **Good**: Above 70% in range
@@ -520,7 +523,7 @@ Trndi can't get readings from your data source.
 - **Check**: Your internet connection
 - **Check**: Your NightScout URL is correct
 - **Check**: Your Dexcom/xDrip credentials are correct. For Dexcom, the wrong region is reported as a wrong password; see the [Dexcom guide](guides/Dexcom.md)
-- **Check**: For CareLink, the stored token may have expired — redo the browser login (see the [CareLink guide](guides/CareLink.md))
+- **Check**: For CareLink, the stored token may have expired — accept Trndi's *Log in again* prompt, or click the *Auth expired* badge to bring it back (see the [CareLink guide](guides/CareLink.md))
 - **Check**: For FreeStyle Libre, the sharing invitation must have been accepted in the LibreLinkUp app, and Abbott may be waiting for you to accept its terms (see the [LibreLinkUp guide](guides/LibreLinkUp.md))
 
 ### The colors don't match my preferences

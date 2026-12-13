@@ -22,9 +22,15 @@ exactly that, then does the token exchange for you.
 ## Requirements
 
 - **Node.js 22.12+** (required by Puppeteer 25; also provides the built-in `fetch`)
-- **Puppeteer** (installed below; it downloads a browser the first time — the
-  helper fetches it on start if npm skipped Puppeteer's install script, as
-  npm 12+ does for dependencies unless they are listed in `allowScripts`)
+- **A browser** — Firefox, Chrome, Edge, Chromium or Brave. The helper starts
+  your default browser if it is one of those, otherwise the first one it finds,
+  with a temporary profile, so your own profile is not touched. On macOS
+  Firefox is used only when it is the only one installed, because macOS
+  otherwise warns that Trndi tried to access another app's data. If none is
+  installed it downloads a browser itself (about 150 MB) into
+  `~/.cache/puppeteer`.
+- **puppeteer-core** (installed below; unlike the full `puppeteer` package it
+  has no install script and downloads nothing)
 - A **Care Partner** (follower) CareLink account — not the patient's own account
 
 ## Install (once)

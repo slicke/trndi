@@ -14,13 +14,19 @@ Medtronic protects the CareLink login page with a CAPTCHA, so Trndi cannot log i
 
 If Trndi is off for a while — sometimes just overnight — the token expires, and you repeat the one-time login.
 
+When that happens Trndi asks **"Log in again now?"** — at startup, or while running once the saved login is turned down. Answer yes and the browser sign-in opens straight away; Trndi stores the new token and reconnects by itself, with no trip to Settings and no restart. If you said no, click the **Auth expired** badge to get the same offer again.
+
+A new login with the same CareLink account somewhere else — the CareLink app, or a second computer running Trndi — is reported to end the older sessions too. Trndi then keeps working until its next token refresh, which can be a few hours later, and after that asks for a fresh login. If that keeps happening, give each device its own Care Partner account.
+
 ## Which account to use
 
 Use a **Care Partner** (follower) account that the patient has invited from the CareLink Connect app — not the patient's own account. This matches how the official follow apps work and doesn't interfere with the patient's session.
 
 ## Capturing the token data (login helper)
 
-Trndi has a small **login helper** ([`tools/carelink-login`](../tools/carelink-login)) that does the browser login for you and captures the token. It needs **Node.js 22.12+** (it downloads a browser on first install). No Python, no OpenSSL.
+Trndi has a small **login helper** ([`tools/carelink-login`](../tools/carelink-login)) that does the browser login for you and captures the token. It needs **Node.js 22.12+** and uses a browser you already have — your default browser if it is Firefox, Chrome, Edge, Chromium or Brave, otherwise whichever of those it finds — with a temporary profile, so your own profile and logins are left alone. Only if none of those is installed does it download a browser of its own (about 150 MB). No Python, no OpenSSL.
+
+> **macOS:** Firefox is only used when no Chrome, Edge, Chromium or Brave is installed. When it is, macOS may show *"Trndi" tried to access your data from other apps and was blocked*. That is Firefox reading its own data while started by Trndi; Trndi reads none of it, the login works regardless, and you don't need to allow anything.
 
 The helper is compiled into Trndi. When you run it, Trndi writes a fresh copy into your **settings folder** (never into the program folder, which is often read-only), so the version always matches your Trndi build.
 
@@ -28,7 +34,7 @@ The helper is compiled into Trndi. When you run it, Trndi writes a fresh copy in
 
 In Trndi's CareLink settings, click **Get CareLink token…**. If Node.js is installed, Trndi runs the helper for you — installing its dependencies, opening the browser for sign-in, and dropping the captured token straight into the credential field. Just sign in with your **Care Partner** account, solve the CAPTCHA, and click **Test**.
 
-> Keep the Trndi settings window open while the browser sign-in is in progress; the first run also downloads a browser, which can take a minute.
+> Keep the Trndi settings window open while the browser sign-in is in progress. If none of those browsers is installed, the first run also downloads a browser, which can take a minute.
 
 ### The manual way
 

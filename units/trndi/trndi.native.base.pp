@@ -540,7 +540,8 @@ class var touchOverride: TTrndiBool;
         Base: @false. }
   class function SupportsUserBadge: boolean; virtual;
     {** Show a clickable title-bar badge carrying @param(nick), painted in
-        @param(bg)/@param(textColor). @param(onClick) fires on the main thread
+        @param(bg)/@param(textColor); a @param(bg) of clNone means the account
+        has no colour and leaves the look to the platform. @param(onClick) fires on the main thread
         when the badge is clicked. @returns(@true when the badge was shown.)
         Base: no-op returning @false. }
   function ShowUserBadge(const nick: string; bg, textColor: TColor;

@@ -122,16 +122,6 @@ object fConf: TfConf
       ClientHeight = 555
       ClientWidth = 639
       OnShow = tsCommonShow
-      object Label17: TLabel
-        Left = 10
-        Height = 18
-        Top = 10
-        Width = 619
-        Align = alTop
-        Alignment = taCenter
-        BorderSpacing.Around = 10
-        Caption = 'The settings most people look for. Each one also lives on its own page in the list to the left.'
-      end
       object Label6: TLabel
         Left = 10
         Height = 18
@@ -162,6 +152,7 @@ object fConf: TfConf
           BorderSpacing.Left = 10
           BorderSpacing.Top = 10
           BorderSpacing.Right = 10
+          Constraints.MaxWidth = 280
           ItemHeight = 25
           Items.Strings = (
             'AUTO'
@@ -172,12 +163,12 @@ object fConf: TfConf
         end
       end
       object Label33: TLabel
-        Left = 5
+        Left = 10
         Height = 18
         Top = 106
         Width = 634
         Align = alTop
-        BorderSpacing.Left = 5
+        BorderSpacing.Left = 10
         BorderSpacing.Top = 10
         Caption = 'Decimal separator:'
       end
@@ -189,6 +180,7 @@ object fConf: TfConf
         Align = alTop
         BorderSpacing.Left = 10
         BorderSpacing.Top = 5
+        Constraints.MaxWidth = 60
         MaxLength = 1
         TabOrder = 0
         Text = '.'
@@ -201,7 +193,7 @@ object fConf: TfConf
         Width = 619
         Align = alTop
         BorderSpacing.Around = 10
-        Caption = 'Override High / Low limits'
+        Caption = 'Override high/low limits'
         ClientHeight = 59
         ClientWidth = 615
         ParentBackground = False
@@ -267,12 +259,12 @@ object fConf: TfConf
         end
       end
       object pnMisc1: TPanel
-        Left = 15
+        Left = 10
         Height = 51
         Top = 280
         Width = 624
         Align = alTop
-        BorderSpacing.Left = 15
+        BorderSpacing.Left = 10
         BorderSpacing.Top = 15
         BevelOuter = bvNone
         ClientHeight = 51
@@ -327,12 +319,12 @@ object fConf: TfConf
         Align = alTop
       end
       object ePass: TEdit
-        Left = 15
+        Left = 10
         Height = 32
         Top = 305
         Width = 619
         Align = alTop
-        BorderSpacing.Left = 10
+        BorderSpacing.Left = 5
         BorderSpacing.Bottom = 5
         BorderSpacing.Around = 5
         EchoMode = emPassword
@@ -342,42 +334,42 @@ object fConf: TfConf
         OnExit = ePassExit
       end
       object lPass: TLabel
-        Left = 15
+        Left = 10
         Height = 18
         Top = 282
         Width = 624
         Align = alTop
-        BorderSpacing.Left = 15
+        BorderSpacing.Left = 10
         BorderSpacing.Top = 10
         Caption = 'API Key / Dexcom Password'
       end
       object Label15: TLabel
-        Left = 15
+        Left = 10
         Height = 18
         Top = 177
         Width = 624
         Align = alTop
-        BorderSpacing.Left = 15
+        BorderSpacing.Left = 10
         Caption = 'Server Address / Dexcom Username'
       end
       object eAddr: TEdit
-        Left = 15
+        Left = 10
         Height = 32
         Top = 200
         Width = 619
         Align = alTop
-        BorderSpacing.Left = 10
+        BorderSpacing.Left = 5
         BorderSpacing.Bottom = 5
         BorderSpacing.Around = 5
         TabOrder = 1
       end
       object bLogin: TButton
-        Left = 15
+        Left = 10
         Height = 30
         Top = 242
         Width = 619
         Align = alTop
-        BorderSpacing.Left = 10
+        BorderSpacing.Left = 5
         BorderSpacing.Bottom = 5
         BorderSpacing.Around = 5
         Caption = 'Get CareLink token…'
@@ -404,12 +396,11 @@ object fConf: TfConf
         ParentBackground = False
         TabOrder = 0
         object cbSys: TComboBox
-          Left = 15
+          Left = 10
           Height = 28
           Top = 10
           Width = 528
           Align = alClient
-          BorderSpacing.Left = 5
           BorderSpacing.Around = 10
           ItemHeight = 25
           ItemIndex = 0
@@ -484,12 +475,12 @@ object fConf: TfConf
         end
       end
       object Label18: TLabel
-        Left = 15
+        Left = 10
         Height = 18
         Top = 111
         Width = 624
         Align = alTop
-        BorderSpacing.Left = 15
+        BorderSpacing.Left = 10
         BorderSpacing.Top = 15
         Caption = 'Connection'
       end
@@ -625,11 +616,13 @@ object fConf: TfConf
             Value = 7
           end
           object Label22: TLabel
-            Left = 0
+            Left = 5
             Height = 18
             Top = 0
             Width = 633
             Align = alTop
+            BorderSpacing.Left = 5
+            BorderSpacing.Top = 5
             Caption = 'Change Trndi''s default background colors, depending on glucose reading'
           end
         end
@@ -677,11 +670,13 @@ object fConf: TfConf
             Layout = blGlyphRight
           end
           object Label23: TLabel
-            Left = 0
+            Left = 5
             Height = 18
             Top = 0
             Width = 633
             Align = alTop
+            BorderSpacing.Left = 5
+            BorderSpacing.Top = 5
             Caption = 'Change Trndi''s default text colors, depending on glucose reading'
           end
         end
@@ -751,11 +746,13 @@ object fConf: TfConf
             Caption = 'NOTE: Support depends on your data source '
           end
           object Label24: TLabel
-            Left = 0
+            Left = 5
             Height = 18
             Top = 0
             Width = 633
             Align = alTop
+            BorderSpacing.Left = 5
+            BorderSpacing.Top = 5
             Caption = 'Change Trndi''s default background and colors, when in the custom range'
           end
         end
@@ -916,7 +913,7 @@ object fConf: TfConf
         ParentBackground = False
         TabOrder = 1
         object btReset: TButton
-          Left = 8
+          Left = 10
           Height = 25
           Top = 11
           Width = 128
@@ -950,11 +947,13 @@ object fConf: TfConf
       ClientHeight = 555
       ClientWidth = 639
       object pnFontButtons: TPanel
-        Left = 0
+        Left = 10
         Height = 35
         Top = 0
         Width = 639
         Align = alTop
+        BorderSpacing.Left = 10
+        BorderSpacing.Right = 10
         BevelOuter = bvNone
         ClientHeight = 35
         ClientWidth = 639
@@ -1008,12 +1007,16 @@ object fConf: TfConf
         end
       end
       object pnDisplay: TPanel
-        Left = 8
+        Left = 10
         Height = 110
         Top = 43
         Width = 623
         Align = alTop
-        BorderSpacing.Around = 8
+        BorderSpacing.Left = 10
+        BorderSpacing.Top = 8
+        BorderSpacing.Right = 10
+        BorderSpacing.Bottom = 8
+        BorderSpacing.Around = 0
         BevelOuter = bvNone
         BorderStyle = bsSingle
         ClientHeight = 101
@@ -1029,145 +1032,139 @@ object fConf: TfConf
           Align = alClient
         end
       end
-      object gbDisplayPrefs: TGroupBox
-        Left = 0
-        Height = 360
+      object GroupBox11: TGroupBox
+        Left = 10
+        Height = 134
         Top = 160
-        Width = 639
+        Width = 635
         Align = alTop
-        Caption = 'Display Preferences'
-        ClientHeight = 331
-        ClientWidth = 635
-        ParentBackground = False
-        TabOrder = 2
-        object GroupBox11: TGroupBox
-          Left = 0
-          Height = 134
-          Top = 0
-          Width = 635
-          Align = alTop
-          Caption = 'General'
-          ClientHeight = 105
-          ClientWidth = 631
+        BorderSpacing.Left = 10
+        BorderSpacing.Top = 6
+        BorderSpacing.Right = 10
+        Caption = 'General'
+        ClientHeight = 105
+        ClientWidth = 631
+        TabOrder = 0
+        object cbProgress: TCheckBox
+          Left = 16
+          Height = 22
+          Top = 2
+          Width = 284
+          Caption = 'Display progress to next update on the left'
           TabOrder = 0
-          object cbProgress: TCheckBox
-            Left = 16
-            Height = 22
-            Top = 2
-            Width = 284
-            Caption = 'Display progress to next update on the left'
-            TabOrder = 0
-          end
-          object cbClock: TCheckBox
-            Left = 16
-            Height = 22
-            Top = 21
-            Width = 466
-            Caption = 'Show clock for 5 sec every 20 sec (shows in top in fullscreen/KIosk Mode)'
-            TabOrder = 1
-          end
-          object cbAlternate: TCheckBox
-            Left = 16
-            Height = 22
-            Top = 40
-            Width = 243
-            Caption = 'Alternate arrow and reading display'
-            TabOrder = 2
-          end
-          object cbRotatingArrow: TCheckBox
-            Left = 16
-            Height = 22
-            Top = 59
-            Width = 249
-            Caption = 'Rotate trend arrow by rate of change'
-            TabOrder = 4
-          end
-          object cbBadgeTrend: TCheckBox
-            Left = 16
-            Height = 22
-            Top = 78
-            Width = 231
-            Caption = 'Show trend arrow in taskbar/dock'
-            TabOrder = 6
-          end
-          object cbMenuBarReading: TCheckBox
-            Left = 300
-            Height = 22
-            Top = 78
-            Width = 200
-            Caption = 'Show reading in the menu bar'
-            TabOrder = 7
-          end
         end
-        object GroupBox13: TGroupBox
-          Left = 0
-          Height = 210
-          Top = 140
-          Width = 635
-          Align = alTop
-          Caption = 'Window'
-          ClientHeight = 181
-          ClientWidth = 631
+        object cbClock: TCheckBox
+          Left = 16
+          Height = 22
+          Top = 21
+          Width = 466
+          Caption = 'Show clock for 5 sec every 20 sec (shows in top in fullscreen/Kiosk Mode)'
           TabOrder = 1
-          object cbRangeColor: TCheckBox
-            Left = 16
-            Height = 22
-            Top = 6
-            Width = 269
-            Caption = 'Use range color for window background'
-            TabOrder = 0
-          end
-          object cbOnTop: TCheckBox
-            Left = 16
-            Height = 22
-            Top = 24
-            Width = 193
-            Caption = 'Keep window always on top'
-            TabOrder = 1
-            OnChange = cbOnTopChange
-          end
-          object cbNoBorders: TCheckBox
-            Left = 16
-            Height = 22
-            Top = 40
-            Width = 155
-            Caption = 'Hide window borders'
-            TabOrder = 2
-          end
-          object Label4: TLabel
-            Left = 16
-            Height = 18
-            Top = 62
-            Width = 250
-            Caption = 'Window start-up position'
-          end
-          object cbPos: TComboBox
-            Left = 16
-            Height = 23
-            Top = 84
-            Width = 360
-            AutoSize = False
-            ItemHeight = 25
-            Style = csDropDownList
-            TabOrder = 1
-            OnChange = cbPosChange
-          end
-          object cbSize: TCheckBox
-            Left = 16
-            Height = 22
-            Top = 122
-            Width = 250
-            Caption = 'Remember window size'
-            TabOrder = 2
-          end
-          object cbHideFromCapture: TCheckBox
-            Left = 16
-            Height = 22
-            Top = 144
-            Width = 330
-            Caption = 'Hide Trndi from screen sharing and screenshots'
-            TabOrder = 3
-          end
+        end
+        object cbAlternate: TCheckBox
+          Left = 16
+          Height = 22
+          Top = 40
+          Width = 243
+          Caption = 'Alternate arrow and reading display'
+          TabOrder = 2
+        end
+        object cbRotatingArrow: TCheckBox
+          Left = 16
+          Height = 22
+          Top = 59
+          Width = 249
+          Caption = 'Rotate trend arrow by rate of change'
+          TabOrder = 4
+        end
+        object cbBadgeTrend: TCheckBox
+          Left = 16
+          Height = 22
+          Top = 78
+          Width = 231
+          Caption = 'Show trend arrow in taskbar/dock'
+          TabOrder = 6
+        end
+        object cbMenuBarReading: TCheckBox
+          Left = 300
+          Height = 22
+          Top = 78
+          Width = 200
+          Caption = 'Show reading in the menu bar'
+          TabOrder = 7
+        end
+      end
+      object GroupBox13: TGroupBox
+        Left = 10
+        Height = 210
+        Top = 300
+        Width = 635
+        Align = alTop
+        BorderSpacing.Left = 10
+        BorderSpacing.Top = 6
+        BorderSpacing.Right = 10
+        Caption = 'Window'
+        ClientHeight = 181
+        ClientWidth = 631
+        TabOrder = 1
+        object cbRangeColor: TCheckBox
+          Left = 16
+          Height = 22
+          Top = 6
+          Width = 269
+          Caption = 'Use range color for window background'
+          TabOrder = 0
+        end
+        object cbOnTop: TCheckBox
+          Left = 16
+          Height = 22
+          Top = 24
+          Width = 193
+          Caption = 'Keep window always on top'
+          TabOrder = 1
+          OnChange = cbOnTopChange
+        end
+        object cbNoBorders: TCheckBox
+          Left = 16
+          Height = 22
+          Top = 40
+          Width = 155
+          Caption = 'Hide window borders'
+          TabOrder = 2
+        end
+        object Label4: TLabel
+          Left = 16
+          Height = 18
+          Top = 62
+          Width = 250
+          Caption = 'Window start-up position'
+        end
+        object cbPos: TComboBox
+          Left = 16
+          Height = 23
+          Top = 84
+          Width = 360
+          AutoSize = False
+          ItemHeight = 25
+          Style = csDropDownList
+          TabOrder = 1
+          OnChange = cbPosChange
+        end
+        object cbSize: TCheckBox
+          Left = 16
+          Height = 22
+          Top = 122
+          Width = 250
+          Caption = 'Remember window size'
+          TabOrder = 2
+        end
+        object cbHideFromCapture: TCheckBox
+          Left = 16
+          Height = 22
+          Top = 144
+          Width = 330
+          Caption = 'Hide Trndi from screen sharing and screenshots'
+          TabOrder = 3
         end
       end
     end
@@ -1176,12 +1173,16 @@ object fConf: TfConf
       ClientHeight = 555
       ClientWidth = 639
       object pnGraphPreview: TPanel
-        Left = 8
+        Left = 10
         Height = 110
         Top = 8
         Width = 623
         Align = alTop
-        BorderSpacing.Around = 8
+        BorderSpacing.Left = 10
+        BorderSpacing.Top = 8
+        BorderSpacing.Right = 10
+        BorderSpacing.Bottom = 8
+        BorderSpacing.Around = 0
         BevelOuter = bvNone
         BorderStyle = bsSingle
         ClientHeight = 101
@@ -1197,11 +1198,13 @@ object fConf: TfConf
         end
       end
       object rbTrendWindow: TRadioGroup
-        Left = 0
+        Left = 10
         Height = 87
         Top = 129
         Width = 639
         Align = alTop
+        BorderSpacing.Left = 10
+        BorderSpacing.Right = 10
         AutoFill = True
         BorderSpacing.Top = 3
         Caption = 'Trend window'
@@ -1228,12 +1231,14 @@ object fConf: TfConf
         TabOrder = 1
       end
       object gbGraphDots: TGroupBox
-        Left = 0
+        Left = 10
         Height = 97
         Top = 222
         Width = 639
         Align = alTop
+        BorderSpacing.Left = 10
         BorderSpacing.Top = 6
+        BorderSpacing.Right = 10
         Caption = 'Trend dots'
         ClientHeight = 68
         ClientWidth = 635
@@ -1279,12 +1284,14 @@ object fConf: TfConf
         end
       end
       object gbGraphOverlays: TGroupBox
-        Left = 0
+        Left = 10
         Height = 97
         Top = 325
         Width = 639
         Align = alTop
+        BorderSpacing.Left = 10
         BorderSpacing.Top = 6
+        BorderSpacing.Right = 10
         Caption = 'Overlays'
         ClientHeight = 68
         ClientWidth = 635
@@ -1328,7 +1335,7 @@ object fConf: TfConf
         Align = alTop
         AutoFill = True
         BorderSpacing.Around = 10
-        Caption = 'Display Unit'
+        Caption = 'Display unit'
         ChildSizing.LeftRightSpacing = 6
         ChildSizing.EnlargeHorizontal = crsHomogenousChildResize
         ChildSizing.EnlargeVertical = crsHomogenousChildResize
@@ -1355,7 +1362,7 @@ object fConf: TfConf
         Width = 619
         Align = alTop
         BorderSpacing.Around = 10
-        Caption = 'Override High / Low limits'
+        Caption = 'Override high/low limits'
         ClientHeight = 59
         ClientWidth = 615
         ParentBackground = False
@@ -1420,12 +1427,13 @@ object fConf: TfConf
         end
       end
       object Label7: TLabel
-        Left = 5
+        Left = 10
         Height = 18
         Top = 300
         Width = 629
         Align = alTop
-        Alignment = taCenter
+        BorderSpacing.Left = 5
+        BorderSpacing.Right = 5
         BorderSpacing.Around = 5
         Caption = 'Time-in-range (TIR) is the amount of time you are within your high/low goal.'
       end
@@ -1436,7 +1444,7 @@ object fConf: TfConf
         Width = 619
         Align = alTop
         BorderSpacing.Around = 10
-        Caption = 'Extra Settings'
+        Caption = 'Extra settings'
         ClientHeight = 127
         ClientWidth = 615
         ParentBackground = False
@@ -1523,7 +1531,7 @@ object fConf: TfConf
         Width = 619
         Align = alTop
         BorderSpacing.Around = 10
-        Caption = 'Override Custom Range'
+        Caption = 'Override custom range'
         ClientHeight = 51
         ClientWidth = 615
         ParentBackground = False
@@ -1586,12 +1594,13 @@ object fConf: TfConf
         end
       end
       object Label20: TLabel
-        Left = 5
+        Left = 10
         Height = 18
         Top = 180
         Width = 629
         Align = alTop
-        Alignment = taCenter
+        BorderSpacing.Left = 5
+        BorderSpacing.Right = 5
         BorderSpacing.Around = 5
         Caption = 'The custom range is a subrange with your ideal goal.'
       end
@@ -1601,14 +1610,16 @@ object fConf: TfConf
       ClientHeight = 555
       ClientWidth = 639
       object cbFlash: TCheckGroup
-        Left = 0
+        Left = 10
         Height = 94
         Top = 460
         Width = 639
         Align = alTop
+        BorderSpacing.Left = 10
+        BorderSpacing.Right = 10
         AutoFill = True
         BorderSpacing.Top = 10
-        Caption = 'Badge Flashing'
+        Caption = 'Badge flashing'
         ChildSizing.LeftRightSpacing = 6
         ChildSizing.TopBottomSpacing = 6
         ChildSizing.EnlargeHorizontal = crsHomogenousChildResize
@@ -1647,11 +1658,13 @@ object fConf: TfConf
         end
       end
       object cgNotifications: TCheckGroup
-        Left = 0
+        Left = 10
         Height = 159
         Top = 30
         Width = 639
         Align = alTop
+        BorderSpacing.Left = 10
+        BorderSpacing.Right = 10
         AutoFill = True
         BorderSpacing.Top = 10
         Caption = 'Notifications'
@@ -1708,69 +1721,36 @@ object fConf: TfConf
           TabOrder = 4
         end
       end
-      object pnMisc: TPanel
-        Left = 15
-        Height = 51
-        Top = 210
-        Width = 448
-        Align = alTop
-        BorderSpacing.Left = 15
-        BorderSpacing.Top = 15
-        BevelOuter = bvNone
-        ClientHeight = 51
-        ClientWidth = 448
-        ParentBackground = False
-        TabOrder = 1
-        object spTHRESHOLD: TSpinEdit
-          Left = 0
-          Height = 28
-          Top = 23
-          Width = 82
-          Align = alLeft
-          BorderSpacing.Top = 5
-          MaxValue = 30
-          MinValue = 6
-          TabOrder = 0
-          Value = 6
-          OnChange = spTHRESHOLDChange
-        end
-        object Label1: TLabel
-          Left = 0
-          Height = 18
-          Top = 0
-          Width = 448
-          Align = alTop
-          Caption = 'Readings are outdated after (minutes):'
-        end
-      end
       object gbAlertBehavior: TGroupBox
-        Left = 0
-        Height = 129
+        Left = 10
+        Height = 191
         Top = 280
         Width = 639
         Align = alTop
+        BorderSpacing.Left = 10
         BorderSpacing.Top = 15
+        BorderSpacing.Right = 10
         Caption = 'Alert behavior'
-        ClientHeight = 100
+        ClientHeight = 162
         ClientWidth = 635
         ParentBackground = False
         TabOrder = 3
         object lAlertHiCol: TLabel
-          Left = 200
+          Left = 240
           Height = 18
           Top = 4
           Width = 29
           Caption = 'High'
         end
         object lAlertLoCol: TLabel
-          Left = 320
+          Left = 360
           Height = 18
           Top = 4
           Width = 26
           Caption = 'Low'
         end
         object lAlertUrgCol: TLabel
-          Left = 440
+          Left = 480
           Height = 18
           Top = 4
           Width = 69
@@ -1791,7 +1771,7 @@ object fConf: TfConf
           Caption = 'Clear margin (mg/dL)'
         end
         object spAlertDurHi: TSpinEdit
-          Left = 200
+          Left = 240
           Height = 32
           Top = 24
           Width = 100
@@ -1799,7 +1779,7 @@ object fConf: TfConf
           TabOrder = 0
         end
         object spAlertDurLo: TSpinEdit
-          Left = 320
+          Left = 360
           Height = 32
           Top = 24
           Width = 100
@@ -1807,7 +1787,7 @@ object fConf: TfConf
           TabOrder = 1
         end
         object spAlertDurUrg: TSpinEdit
-          Left = 440
+          Left = 480
           Height = 32
           Top = 24
           Width = 100
@@ -1815,7 +1795,7 @@ object fConf: TfConf
           TabOrder = 2
         end
         object fsAlertHystHi: TFloatSpinEdit
-          Left = 200
+          Left = 240
           Height = 32
           Top = 54
           Width = 100
@@ -1823,7 +1803,7 @@ object fConf: TfConf
           TabOrder = 3
         end
         object fsAlertHystLo: TFloatSpinEdit
-          Left = 320
+          Left = 360
           Height = 32
           Top = 54
           Width = 100
@@ -1831,12 +1811,47 @@ object fConf: TfConf
           TabOrder = 4
         end
         object fsAlertHystUrg: TFloatSpinEdit
-          Left = 440
+          Left = 480
           Height = 32
           Top = 54
           Width = 100
           MaxValue = 50
           TabOrder = 5
+        end
+        object pnMisc: TPanel
+          Left = 16
+          Height = 51
+          Top = 200
+          Width = 448
+          Align = alBottom
+          BorderSpacing.Left = 16
+          BorderSpacing.Bottom = 8
+          BevelOuter = bvNone
+          ClientHeight = 51
+          ClientWidth = 448
+          ParentBackground = False
+          TabOrder = 1
+          object spTHRESHOLD: TSpinEdit
+            Left = 0
+            Height = 28
+            Top = 23
+            Width = 82
+            Align = alLeft
+            BorderSpacing.Top = 5
+            MaxValue = 30
+            MinValue = 6
+            TabOrder = 0
+            Value = 6
+            OnChange = spTHRESHOLDChange
+          end
+          object Label1: TLabel
+            Left = 0
+            Height = 18
+            Top = 0
+            Width = 448
+            Align = alTop
+            Caption = 'Readings are outdated after (minutes):'
+          end
         end
       end
     end
@@ -1846,7 +1861,7 @@ object fConf: TfConf
       ClientWidth = 639
       OnShow = tsAccessShow
       object Label35: TLabel
-        Left = 8
+        Left = 10
         Height = 18
         Top = 88
         Width = 408
@@ -1855,7 +1870,7 @@ object fConf: TfConf
         ParentFont = False
       end
       object cbHContrast: TCheckBox
-        Left = 8
+        Left = 10
         Height = 22
         Top = 152
         Width = 109
@@ -1873,7 +1888,7 @@ object fConf: TfConf
         ClientWidth = 639
         TabOrder = 1
         object cbTTS: TCheckBox
-          Left = 8
+          Left = 10
           Height = 22
           Top = 16
           Width = 160
@@ -1913,12 +1928,12 @@ object fConf: TfConf
         ClientWidth = 639
         TabOrder = 2
         object Label36: TLabel
-          Left = 5
+          Left = 10
           Height = 26
           Top = 0
           Width = 69
           Align = alLeft
-          BorderSpacing.Left = 5
+          BorderSpacing.Left = 10
           BorderSpacing.Right = 5
           Caption = 'Voice Type:'
         end
@@ -1977,11 +1992,11 @@ object fConf: TfConf
         end
       end
       object Label38: TLabel
-        Left = 8
+        Left = 10
         Height = 18
         Top = 184
         Width = 353
-        Caption = 'High contrast disables some of Trndis Time-in-Range coloring'
+        Caption = 'High contrast disables some of Trndi''s Time-in-Range coloring'
         Font.Style = [fsItalic]
         ParentFont = False
       end
@@ -2010,6 +2025,7 @@ object fConf: TfConf
           Top = 2
           Width = 157
           Anchors = [akTop, akRight]
+          AutoSize = True
           Caption = 'Show hidden explanations'
           TabOrder = 1
           OnClick = bResetHintsClick
@@ -2021,14 +2037,16 @@ object fConf: TfConf
       ClientHeight = 555
       ClientWidth = 639
       object GroupBox9: TGroupBox
-        Left = 0
-        Height = 131
+        Left = 10
+        Height = 203
         Top = 183
         Width = 639
         Align = alTop
+        BorderSpacing.Left = 10
         BorderSpacing.Top = 15
+        BorderSpacing.Right = 10
         Caption = 'Display'
-        ClientHeight = 102
+        ClientHeight = 174
         ClientWidth = 635
         ParentBackground = False
         TabOrder = 0
@@ -2068,73 +2086,65 @@ object fConf: TfConf
           Caption = 'Show sensor expiry in top-center badge'
           TabOrder = 6
         end
-      end
-      object Panel27: TPanel
-        Left = 0
-        Height = 66
-        Top = 102
-        Width = 639
-        Align = alTop
-        BevelOuter = bvNone
-        ClientHeight = 66
-        ClientWidth = 639
-        TabOrder = 1
-        object pnDeltaMax: TPanel
-          Left = 15
-          Height = 51
-          Top = 15
-          Width = 161
-          Align = alLeft
-          BorderSpacing.Left = 15
-          BorderSpacing.Top = 15
+        object pDecimal: TPanel
+          Left = 0
+          Height = 55
+          Top = 140
+          Width = 639
+          Align = alBottom
+          BorderSpacing.Bottom = 6
           BevelOuter = bvNone
-          ClientHeight = 51
-          ClientWidth = 161
+          ClientHeight = 55
+          ClientWidth = 635
           ParentBackground = False
-          TabOrder = 0
-          object spDeltaMax: TSpinEdit
-            Left = 0
-            Height = 28
+          TabOrder = 4
+          object edCommaSep: TEdit
+            Left = 10
+            Height = 32
             Top = 23
-            Width = 82
-            Align = alLeft
+            Width = 625
+            Align = alBottom
+            BorderSpacing.Left = 10
             BorderSpacing.Top = 5
-            MaxValue = 5
-            MinValue = 2
+            Constraints.MaxWidth = 60
+            MaxLength = 1
             TabOrder = 0
-            Value = 2
-            OnChange = spTHRESHOLDChange
+            Text = '.'
+            OnChange = edCommaSepChange
           end
-          object Label25: TLabel
-            Left = 0
+          object Label13: TLabel
+            Left = 10
             Height = 18
             Top = 0
-            Width = 161
+            Width = 630
             Align = alTop
-            Caption = 'Maximum delta slots'
+            BorderSpacing.Left = 10
+            Caption = 'Decimal separator:'
           end
         end
       end
       object GroupBox10: TGroupBox
-        Left = 0
-        Height = 87
+        Left = 10
+        Height = 149
         Top = 15
         Width = 639
         Align = alTop
+        BorderSpacing.Left = 10
         BorderSpacing.Top = 15
+        BorderSpacing.Right = 10
         Caption = 'Layout'
-        ClientHeight = 58
+        ClientHeight = 120
         ClientWidth = 635
         TabOrder = 2
         object Label39: TLabel
-          Left = 8
+          Left = 10
           Height = 18
           Top = 0
           Width = 60
           Caption = 'Diff scale:'
         end
         object fsDiffScale: TFloatSpinEdit
-          Left = 16
+          Left = 10
           Height = 32
           Top = 24
           Width = 66
@@ -2199,39 +2209,40 @@ object fConf: TfConf
             Caption = 'Diff position:'
           end
         end
-      end
-      object pDecimal: TPanel
-        Left = 0
-        Height = 55
-        Top = 330
-        Width = 639
-        Align = alTop
-        BevelOuter = bvNone
-        ClientHeight = 55
-        ClientWidth = 635
-        ParentBackground = False
-        TabOrder = 4
-        object edCommaSep: TEdit
+        object pnDeltaMax: TPanel
           Left = 10
-          Height = 32
-          Top = 23
-          Width = 625
+          Height = 51
+          Top = 70
+          Width = 161
           Align = alBottom
           BorderSpacing.Left = 10
-          BorderSpacing.Top = 5
-          MaxLength = 1
+          BorderSpacing.Bottom = 8
+          BevelOuter = bvNone
+          ClientHeight = 51
+          ClientWidth = 161
+          ParentBackground = False
           TabOrder = 0
-          Text = '.'
-          OnChange = edCommaSepChange
-        end
-        object Label13: TLabel
-          Left = 5
-          Height = 18
-          Top = 0
-          Width = 630
-          Align = alTop
-          BorderSpacing.Left = 5
-          Caption = 'Decimal separator:'
+          object spDeltaMax: TSpinEdit
+            Left = 0
+            Height = 28
+            Top = 23
+            Width = 82
+            Align = alLeft
+            BorderSpacing.Top = 5
+            MaxValue = 5
+            MinValue = 2
+            TabOrder = 0
+            Value = 2
+            OnChange = spTHRESHOLDChange
+          end
+          object Label25: TLabel
+            Left = 0
+            Height = 18
+            Top = 0
+            Width = 161
+            Align = alTop
+            Caption = 'Maximum delta slots'
+          end
         end
       end
     end
@@ -2240,12 +2251,16 @@ object fConf: TfConf
       ClientHeight = 555
       ClientWidth = 639
       object GroupBox8: TGroupBox
-        Left = 0
+        Left = 10
         Height = 304
         Top = 0
         Width = 639
         Align = alTop
+        AutoSize = True
+        BorderSpacing.Left = 10
+        BorderSpacing.Right = 10
         Caption = 'Predictions'
+        ChildSizing.TopBottomSpacing = 6
         ClientHeight = 275
         ClientWidth = 635
         ParentBackground = False
@@ -2262,15 +2277,17 @@ object fConf: TfConf
           OnChange = cbPredictionsChange
         end
         object lWarnPredict: TLabel
-          Left = 0
+          Left = 15
           Height = 18
-          Top = 230
+          Top = 260
           Width = 635
-          Align = alBottom
-          Alignment = taRightJustify
-          Caption = 'WARNING: This is a very experimental feature!. Do not depend on these readings!'
+          Align = alTop
+          BorderSpacing.Left = 15
+          BorderSpacing.Top = 10
+          Caption = 'WARNING: This is a very experimental feature! Do not depend on these readings!'
           Font.Style = [fsItalic]
           ParentFont = False
+          WordWrap = True
         end
         object Panel13: TPanel
           Left = 0
@@ -2404,16 +2421,16 @@ object fConf: TfConf
           Align = alTop
           BorderSpacing.Left = 15
           BorderSpacing.Top = 15
-          BorderSpacing.Bottom = 25
+          BorderSpacing.Bottom = 10
           Caption = 'Warn when going high or low'
           TabOrder = 7
         end
         object cbPredictDots: TCheckBox
           Left = 15
           Height = 22
-          Top = 248
+          Top = 230
           Width = 620
-          Align = alBottom
+          Align = alTop
           BorderSpacing.Left = 15
           BorderSpacing.Bottom = 5
           Caption = 'Show predictions as dots on the trend (replaces the prediction text)'
@@ -2431,19 +2448,21 @@ object fConf: TfConf
         Top = 10
         Width = 619
         Align = alTop
+        AutoSize = True
         BorderSpacing.Around = 10
-        Caption = 'Play Media'
+        Caption = 'Play media'
+        ChildSizing.TopBottomSpacing = 8
         ClientHeight = 241
         ClientWidth = 615
         ParentBackground = False
         TabOrder = 0
         object Label9: TLabel
-          Left = 5
+          Left = 10
           Height = 18
           Top = 0
           Width = 610
           Align = alTop
-          BorderSpacing.Left = 5
+          BorderSpacing.Left = 10
           Caption = 'Trndi can trigger Spotify or Deezer to play a song when low/high'
         end
         object Label10: TLabel
@@ -2505,11 +2524,13 @@ object fConf: TfConf
           TabOrder = 2
         end
         object cbMusicPause: TCheckBox
-          Left = 424
+          Left = 10
           Height = 22
-          Top = 0
+          Top = 240
           Width = 195
-          BorderSpacing.Around = 5
+          Align = alTop
+          BorderSpacing.Left = 10
+          BorderSpacing.Top = 10
           Caption = 'Pause music when high/low'
           TabOrder = 3
         end
@@ -2520,8 +2541,10 @@ object fConf: TfConf
         Top = 290
         Width = 619
         Align = alTop
+        AutoSize = True
         BorderSpacing.Around = 10
         Caption = 'Use URL'
+        ChildSizing.TopBottomSpacing = 8
         ClientHeight = 169
         ClientWidth = 615
         ParentBackground = False
@@ -2624,8 +2647,11 @@ object fConf: TfConf
       object cbMediaDisable: TCheckBox
         Left = 10
         Height = 22
-        Top = 512
+        Top = 500
         Width = 220
+        Align = alTop
+        BorderSpacing.Left = 10
+        BorderSpacing.Top = 4
         Caption = 'Disable the entire media system'
         TabOrder = 2
         OnChange = cbMediaDisableChange
@@ -2715,9 +2741,11 @@ object fConf: TfConf
           Height = 161
           Top = 186
           Width = 619
-          Align = alBottom
-          BorderSpacing.Around = 10
-          Caption = 'System Features'
+          Align = alTop
+          BorderSpacing.Left = 10
+          BorderSpacing.Top = 186
+          BorderSpacing.Right = 10
+          Caption = 'System features'
           ClientHeight = 132
           ClientWidth = 615
           ParentBackground = False
@@ -2808,11 +2836,11 @@ object fConf: TfConf
         object gbSettings: TGroupBox
           Left = 10
           Height = 67
-          Top = 357
+          Top = 400
           Width = 619
-          Align = alBottom
+          Align = alTop
           BorderSpacing.Around = 10
-          Caption = 'Settings Management'
+          Caption = 'Settings management'
           ClientHeight = 38
           ClientWidth = 615
           ParentBackground = False
@@ -2858,18 +2886,6 @@ object fConf: TfConf
       Caption = 'Accounts'
       ClientHeight = 555
       ClientWidth = 639
-      object lUserTrack: TLabel
-        Left = 15
-        Height = 18
-        Top = 5
-        Width = 609
-        Align = alTop
-        Alignment = taCenter
-        BorderSpacing.Left = 10
-        BorderSpacing.Right = 10
-        BorderSpacing.Around = 5
-        Caption = 'Add users below, if you wish to track more than one person.'
-      end
       object gbUsers: TGroupBox
         Left = 10
         Height = 405
@@ -2902,7 +2918,7 @@ object fConf: TfConf
         Width = 270
         Align = alRight
         BorderSpacing.Around = 10
-        Caption = 'Account Settings'
+        Caption = 'Account settings'
         ClientHeight = 376
         ClientWidth = 266
         Enabled = False
@@ -3035,34 +3051,25 @@ object fConf: TfConf
       ClientHeight = 555
       ClientWidth = 639
       OnShow = tsChromaShow
-      object Label29: TLabel
-        Left = 5
-        Height = 18
-        Top = 5
-        Width = 634
-        Align = alTop
-        Alignment = taCenter
-        BorderSpacing.Left = 5
-        BorderSpacing.Top = 5
-        Caption = 'Trndi can control the color of Razer keyboards, mouses and other devices'
-      end
       object Label30: TLabel
-        Left = 5
+        Left = 10
         Height = 18
         Top = 28
         Width = 634
         Align = alTop
-        Alignment = taCenter
-        BorderSpacing.Left = 5
+        BorderSpacing.Left = 10
         BorderSpacing.Top = 5
         Caption = 'Trndi will control these devices:'
       end
       object lbChroma: TListBox
-        Left = 0
-        Height = 206
+        Left = 10
+        Height = 225
         Top = 46
         Width = 639
         Align = alTop
+        BorderSpacing.Left = 10
+        BorderSpacing.Top = 4
+        BorderSpacing.Right = 10
         ItemHeight = 0
         TabOrder = 0
         TopIndex = -1
@@ -3387,9 +3394,9 @@ object fConf: TfConf
       object gbNetwork: TGroupBox
         Left = 10
         Height = 190
-        Top = 355
+        Top = 160
         Width = 619
-        Align = alBottom
+        Align = alTop
         BorderSpacing.Around = 10
         Caption = 'Network'
         ClientHeight = 161
@@ -3574,21 +3581,15 @@ object fConf: TfConf
           end
         end
       end
-      object lProxyTitle: TLabel
-        Left = 16
-        Height = 18
-        Top = 22
-        Width = 93
-        Caption = 'Proxy Settings'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
       object lProxyDesc: TLabel
-        Left = 16
+        Left = 10
         Height = 126
-        Top = 40
+        Top = 10
         Width = 423
+        Align = alTop
+        BorderSpacing.Around = 10
         Caption = 'Enter a proxy server below, to have Trndi connect using it.'#10'Trndi will not connect around it: if the proxy fails, the connection fails.'#10#10'Proxy support is available for Windows, Linux, BSD and Haiku.'#10'macOS users must set the proxy settings in their System Settings.'#10#10'Leave empty to follow your system''s own network settings.'
+        WordWrap = True
       end
     end
     object tsAbout: TTabSheet

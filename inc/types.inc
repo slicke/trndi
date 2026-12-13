@@ -34,6 +34,10 @@
  *   license terms.
  *
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
+ *
+ * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-01: Added BG_MGDL_PER_MMOL as the single mmol/L to mg/dL
+ *   factor; BG_CONVERTIONS derives from it.
  *)
 type
 
@@ -87,4 +91,6 @@ BG_MSG_SIG_SHORT: BGUnitMeta = ('%+%.1f', '%+%0.f');
 
 BG_NO_VAL = -904; //< Magic value for placeholder BG
 
-BG_CONVERTIONS: BGUnitArray = ((1, 0.0555555556), (18.0182, 1)); //< Conversions
+BG_MGDL_PER_MMOL = 18.0156; //< mg/dL in one mmol/L: glucose weighs 180.156 g/mol. The only conversion factor; everything else derives from it.
+
+BG_CONVERTIONS: BGUnitArray = ((1, 1 / BG_MGDL_PER_MMOL), (BG_MGDL_PER_MMOL, 1)); //< Conversions, indexed [target][source]

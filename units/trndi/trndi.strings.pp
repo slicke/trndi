@@ -244,6 +244,7 @@ RS_PREDICTIONS_STABLE = 'No change predicted →';
 RS_PREDICT_HEADER = '+%d min'; // Countdown header over each forecast cell
 RS_TIR_CAPTION = 'in range'; // Muted caption before the time-in-range percentage
 RS_TIR_MEAN_CAPTION = 'avg'; // Muted caption before the mean shown with it
+RS_TIR_SPLIT = '↓%d%%  ↑%d%%'; // Hover caption under the time-in-range percentage: share below, share above
 RS_AGO_TIME_CAPTION = 'last reading'; // Muted caption under the reading time ("14:35")
 RS_PREDICTION_CONFIDENCE = 'Prediction confidence: %.0f%%'+sLineBreak+sLineBreak+'This score shows how cleanly the recent readings fit the trend model. Low values mean the data was noisy or contained outliers, so the forecast is less reliable than usual.';
 
@@ -337,6 +338,8 @@ RS_STATUS_ITEM_HIDE = 'Hide from menu bar';
 RS_STATUS_ITEM_HIDDEN = 'The reading is no longer shown in the menu bar.'+sLineBreak+sLineBreak+'You can turn it back on under Settings > Display > "Show reading in the menu bar".';
 RS_CONN_RETRYING = 'Retrying';
 RS_CONN_AUTH_EXPIRED = 'Auth expired';
+RS_RELOGIN_TITLE = 'Log in again';
+RS_RELOGIN_ASK = 'Log in again now? A browser window opens for the sign-in, and Trndi reconnects as soon as it is done.';
 RS_CONN_RATE_LIMITED = 'Rate-limited';
 RS_CONN_NO_NEW_DATA = 'No new data';
 RS_CONN_CLICK_FOR_DETAILS = 'Click for details';

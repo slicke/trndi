@@ -36,6 +36,8 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-13: RequestHistoryFetch and UpdatePredictionLabel start no
+ *   worker while FBootConnectPending is set.
  * - 2026-08-21: setDarkMode is in the native base contract now, so the
  *   {$ifdef windows} argument splice is gone - the handle is passed
  *   unconditionally and ignored off-Windows.
@@ -566,6 +568,7 @@ begin
     end;
     FLastConnectionDetail := msg;
     SetConnectionBadge(ClassifyConnectionStatus(ErrorMsg), RGBToColor(185, 60, 45));
+    MaybeOfferRelogin(ErrorMsg);
   end;
   WebPublishStatus;
 
@@ -688,6 +691,8 @@ var
   range,
   ok,
   no,
+  below,
+  above,
   rangeMinutes,
   spanMinutes: integer;
   cutoffTime: TDateTime;
@@ -698,6 +703,7 @@ var
 begin
   ok := 0;
   no := 0;
+  below := 0;
   if native.GetBoolSetting('range.custom', false) then
     ranges := [BGRange, BGRangeHI, BGRangeLO]
   else
@@ -720,7 +726,11 @@ begin
       if reading.level in ranges then
         Inc(ok)
       else
+      begin
         Inc(no);
+        if reading.level in [BGLOW, BGRangeLO] then
+          Inc(below);
+      end;
       meanSum := meanSum + reading.convert(un);
       Inc(meanCount);
     end;
@@ -765,6 +775,29 @@ begin
   if native.GetBoolSetting('tir.displaymean', false) and (meanCount > 0) then
     meanStr := Format(BG_MSG_SHORT[un], [meanSum / meanCount]);
 
+  // Hovering swaps "in range" for where the rest of the time went, below
+  // and above. The three always add up to 100: a side with no readings is
+  // 0 and the other takes the remainder; with both, above takes it.
+  if range >= 0 then
+  begin
+    above := no - below;
+    if no = 0 then
+      below := 0
+    else
+    if above = 0 then
+      below := 100 - range
+    else
+    if below = 0 then
+      above := 100 - range
+    else
+    begin
+      below := round((below / (ok + no)) * 100);
+      above := Max(0, 100 - range - below);
+    end;
+    FTirBadge.HoverCaption := Format(RS_TIR_SPLIT, [below, above]);
+  end
+  else
+    FTirBadge.HoverCaption := '';
   FTirBadge.SetState(range, valueText, meanStr);
   // The hover hint says what the number is a share of: the window is
   // range.time, or as much history as there is when that is shorter — the
@@ -954,6 +987,10 @@ begin
     SafeThreadJoin(FPredictionThread);
     FreeAndNil(FPredictionThread);
   end;
+  // Same gate as the fetches: no new worker on a backend that is still
+  // connecting or that ReconnectApi is about to free.
+  if FBootConnectPending then
+    Exit;
   predictionHorizon := native.GetIntSetting('predictions.future_limit', DEFAULT_PREDICTION_FUTURE_LIMIT);
   FPredictionThread := TPredictionThread.Create(Self, predictionHorizon);
   FPredictStrip.Message := RS_PREDICTIONS_UNAVAILABLE;
@@ -1633,6 +1670,7 @@ begin
     if FLastConnectionDetail = '' then
       FLastConnectionDetail := RS_NO_BACKEND;
     SetConnectionBadge(ClassifyConnectionStatus(ErrorMsg), RGBToColor(185, 60, 45));
+    MaybeOfferRelogin(ErrorMsg);
     tPing.Enabled := true;
     tPingTimer(nil);
   end
@@ -1841,6 +1879,15 @@ begin
   if api = nil then
   begin
     ShowMessage(RS_API_NOT_READY);
+    Exit;
+  end;
+
+  // Mirror RequestAsyncFetch: while a connect or reconnect is pending the
+  // backend is unconnected or about to be freed (ReconnectApi pumps messages
+  // after its worker drain), so no new worker may take hold of it.
+  if FBootConnectPending then
+  begin
+    TrndiDLog('RequestHistoryFetch: dropped — connect still pending');
     Exit;
   end;
 
@@ -2102,14 +2149,13 @@ begin
     (Length(PredictionCache) > 0) then
     RenderPredictionText(PredictionCache, FPredictAnchor, FPredictAnchorMin);
 
-  // The badge: captions and mean in the sub-text tone, the percentage and
-  // bar in the good/bad tint once a threshold is crossed — lifted to the
+  // The badge: captions and mean in the sub-text tone, the percentage in
+  // the good/bad tint once a threshold is crossed — lifted to the
   // same contrast floor the delta and the forecast strip use, rather than
   // the fixed lightening that left green-on-green hard to read.
   FTirBadge.TextColor := GetTextColorForBackground(fBG.color, 0.5, 0.3);
   FTirBadge.RangeCaption := RS_TIR_CAPTION;
   FTirBadge.MeanCaption := RS_TIR_MEAN_CAPTION;
-  FTirBadge.TrackColor := BlendColors(FTirBadge.TextColor, fBG.Color, 0.35);
   FTirBadge.AccentColor := GetTextColorForBackground(fBG.color, 0.6, 0.4);
   r := FTirBadge.Percent;
   if r >= 0 then
@@ -2959,18 +3005,20 @@ begin
   if not multi then
     Exit;
 
-  // The badge wears the user's colour when set; otherwise a subtle theme-aware
-  // chip so the name stays legible on the default caption.
+  // The badge wears the user's colour when set. Without one, clNone leaves the
+  // look to the platform: a neutral chip, or (Windows) a wash of the caption
+  // text colour that follows the title bar as the reading recolours it.
   if pnMultiUser.Color <> clBlack then
     bg := pnMultiUser.Color
-  else if native.isDarkMode then
-    bg := RGBToColor(64, 64, 68)
   else
-    bg := RGBToColor(228, 228, 231);
+    bg := clNone;
   // A small pill needs maximum legibility, so the text is straight black/white
   // contrast (same rule as the title-bar text). A same-hue tint washes out on
   // light account colours such as yellow.
-  txt := IfThen(IsLightColor(bg), clBlack, clWhite);
+  if bg <> clNone then
+    txt := IfThen(IsLightColor(bg), clBlack, clWhite)
+  else
+    txt := clNone;
 
   // Drawn bar (Wayland): the chip lives inside the bar we paint ourselves, so
   // no platform support is needed. Without an account colour it is left to
