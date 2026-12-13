@@ -1159,6 +1159,15 @@ end;
   -------------
   Apply caption and text colors to a window using DWM attributes.
  ------------------------------------------------------------------------------}
+var
+  // The caption text colour last applied to each window, for the user badge
+  // (below), which tints itself from it when the account has no colour of
+  // its own. Unknown until SetTitleColor succeeds: the system default applies.
+  gCaptionTextOwner: HWND = 0;
+  gCaptionText: TColor = clNone;
+
+procedure BadgeCaptionTextChanged(owner: HWND); forward;
+
 class function TTrndiNativeWindows.SetTitleColor(form: PtrUInt;
 bg, Text: TColor): boolean;
 const
@@ -1181,6 +1190,14 @@ begin
   hrText := SetDwmAttr(form, DWMWA_TEXT_COLOR, textColor, SizeOf(textColor));
 
   Result := HrSucceeded(hrCaption) and HrSucceeded(hrText);
+
+  if Result and ((HWND(form) <> gCaptionTextOwner) or (gCaptionText = clNone)
+    or (ColorToRGB(Text) <> ColorToRGB(gCaptionText))) then
+  begin
+    gCaptionTextOwner := HWND(form);
+    gCaptionText := Text;
+    BadgeCaptionTextChanged(HWND(form));
+  end;
 end;
 
 {------------------------------------------------------------------------------
@@ -2775,21 +2792,6 @@ var
   gBadgeBg: TColor = clBlack;
   gBadgeText: TColor = clWhite;
 
-// True when device pixel (px,py) lies inside a w×h rounded rectangle with the
-// given corner radius. Mirrors the corner test used by SetBadge.FixBadgeAlpha.
-function BadgePixelInside(px, py, w, h, r: integer): boolean;
-begin
-  Result := true;
-  if (px < r) and (py < r) then
-    Result := Sqr(px - r) + Sqr(py - r) <= Sqr(r)
-  else if (px >= w - r) and (py < r) then
-    Result := Sqr(px - (w - r - 1)) + Sqr(py - r) <= Sqr(r)
-  else if (px < r) and (py >= h - r) then
-    Result := Sqr(px - r) + Sqr(py - (h - r - 1)) <= Sqr(r)
-  else if (px >= w - r) and (py >= h - r) then
-    Result := Sqr(px - (w - r - 1)) + Sqr(py - (h - r - 1)) <= Sqr(r);
-end;
-
 procedure DestroyBadgeWindow;
 begin
   if gBadgeHWnd <> 0 then
@@ -2855,58 +2857,139 @@ begin
     SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
 end;
 
+// Fraction (0..1) of device pixel (px,py) covered by a w×h rounded rectangle
+// with corner radius r: a signed-distance test at the pixel centre, so the
+// edge pixels get partial alpha and the rounded ends come out smooth instead
+// of stair-stepped.
+function BadgeCoverage(px, py, w, h, r: integer): double;
+var
+  qx, qy, ox, oy, inside, dist: double;
+begin
+  qx := Abs((px + 0.5) - w / 2) - (w / 2 - r);
+  qy := Abs((py + 0.5) - h / 2) - (h / 2 - r);
+  ox := qx;
+  if ox < 0 then
+    ox := 0;
+  oy := qy;
+  if oy < 0 then
+    oy := 0;
+  // Inside the straight part of the outline: the nearer edge, as a negative.
+  if qx > qy then
+    inside := qx
+  else
+    inside := qy;
+  if inside > 0 then
+    inside := 0;
+  dist := Sqrt(ox * ox + oy * oy) + inside - r;
+  Result := 0.5 - dist;
+  if Result < 0 then
+    Result := 0
+  else if Result > 1 then
+    Result := 1;
+end;
+
+// The colour the caption text is drawn in: the one SetTitleColor last gave
+// the badge's owner, else the system default for the current theme.
+function BadgeCaptionTextColor: TColor;
+begin
+  if (gCaptionText <> clNone) and (gCaptionTextOwner = gBadgeOwner) then
+    Result := gCaptionText
+  else if TTrndiNativeWindows.isDarkMode then
+    Result := clWhite
+  else
+    Result := clBlack;
+end;
+
+// True for a light (RGB) colour, by perceived brightness.
+function IsLightInk(rgb: longint): boolean;
+begin
+  Result := (Red(rgb) * 299 + Green(rgb) * 587 + Blue(rgb) * 114) div 1000 >= 128;
+end;
+
 // Paint the pill into a 32-bit DIB and push it to the layered window. Sizes
 // gBadgeW/gBadgeH from the current caption height and the nick text width.
+// GDI only draws the text (white, greyscale-antialiased, onto a cleared DIB)
+// to get its coverage; every pixel is then composited here, premultiplied:
+// the pill body with its antialiased outline, the text over it.
 procedure PaintBadge;
 const
-  PAD_X = 12;
+  // How strongly a pill without an account colour tints the caption, in the
+  // caption text's own colour. White on a dark caption needs a little more to
+  // read as a shape.
+  FOLLOW_ALPHA_DARK_INK  = 0.14;
+  FOLLOW_ALPHA_LIGHT_INK = 0.20;
 var
   // UnicodeString, not WideString: on aarch64-win64 FPC assigning a string
   // constant to a WideString (BSTR) yields garbage, which crashed here.
   faceName: UnicodeString;
   wnick: UnicodeString;
   hf, oldFont: HGDIOBJ;
-  brush, pen, oldBrush, oldPen: HGDIOBJ;
   bi: BITMAPINFO;
   dib: HBITMAP;
   oldDib: HGDIOBJ;
   bits: Pointer;
   memDC, screenDC: HDC;
   txtSz: TSize;
-  txtW, txtH, w, h, radius, capH, fontH, yy, xx: integer;
+  txtW, txtH, w, h, radius, capH, fontH, padX, yy, xx: integer;
   rightX, capTop, capBottom: integer;
   blend: BLENDFUNCTION;
   ptSrc: TPoint;
   sz: TSize;
-  pRow: PByte;
+  p: PByte;
+  fill, ink: longint;
+  fillA, shapeA, textA, outA: double;
+  fr, fg, fb, ir, ig, ib: double;
 begin
   if gBadgeHWnd = 0 then
     Exit;
 
-  // Pill height derives from the caption height (small for the tool window).
+  // Colours. An account colour gives a solid pill; without one the pill is a
+  // faint wash of the caption text colour, so it takes on whatever colour the
+  // reading gives the title bar rather than sitting on it as a grey patch.
+  if gBadgeBg = clNone then
+  begin
+    ink := ColorToRGB(BadgeCaptionTextColor);
+    fill := ink;
+    if IsLightInk(ink) then
+      fillA := FOLLOW_ALPHA_LIGHT_INK
+    else
+      fillA := FOLLOW_ALPHA_DARK_INK;
+  end
+  else
+  begin
+    fill := ColorToRGB(gBadgeBg);
+    ink := ColorToRGB(gBadgeText);
+    fillA := 1;
+  end;
+  fr := Red(fill);
+  fg := Green(fill);
+  fb := Blue(fill);
+  ir := Red(ink);
+  ig := Green(ink);
+  ib := Blue(ink);
+
+  // Pill height derives from the caption height (small for the tool window),
+  // with some air above and below; the text is semibold and sized to the
+  // pill, so it reads as a label next to the caption rather than over it.
   if BadgeCaptionGeom(rightX, capTop, capBottom) then
     capH := capBottom - capTop
   else
     capH := GetSystemMetrics(SM_CYSMCAPTION);
-  h := Max(14, capH - 4);
-  fontH := Max(9, h - 6);
+  h := Max(14, capH - 8);
+  fontH := Max(9, Round(h * 0.62));
+  padX := Max(6, h div 2 + 2);
 
   faceName := 'Segoe UI';
   wnick := UTF8Decode(gBadgeNick);
 
-  // Paint into a raw 32-bit top-down DIB section we own outright, NOT an LCL
-  // TBitmap. UpdateLayeredWindow needs a clean per-pixel premultiplied surface;
-  // mixing LCL Canvas draws with raw ScanLine alpha and then blitting from
-  // Canvas.Handle desynced the surface, so the pill body kept alpha=0 and got
-  // additively blended over the caption — the washed near-white pill with only
-  // the text/border coloured. One DIB drives the GDI draw, the alpha pass, and
-  // the blit, so no desync is possible.
   memDC := CreateCompatibleDC(0);
   if memDC = 0 then
     Exit;
   try
-    hf := CreateFontW(-fontH, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET,
-      OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUAL,
+    // ANTIALIASED_QUALITY, not ClearType: subpixel colour fringes cannot be
+    // expressed in a per-pixel-alpha surface and show up as coloured edges.
+    hf := CreateFontW(-fontH, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET,
+      OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
       DEFAULT_PITCH or FF_DONTCARE, PWideChar(faceName));
     oldFont := SelectObject(memDC, hf);
     try
@@ -2916,7 +2999,7 @@ begin
       txtW := txtSz.cx;
       txtH := txtSz.cy;
 
-      w := txtW + PAD_X * 2;
+      w := txtW + padX * 2;
       radius := h div 2;
       gBadgeW := w;
       gBadgeH := h;
@@ -2934,41 +3017,29 @@ begin
         Exit;
       oldDib := SelectObject(memDC, dib);
       try
-        // Fully transparent to start (CreateDIBSection already zeroes, explicit
-        // for clarity).
+        // White text on black: afterwards each pixel's green channel is the
+        // text coverage at that pixel.
         FillChar(bits^, w * h * 4, 0);
-
-        // Pill body.
-        brush := CreateSolidBrush(DWORD(ColorToRGB(gBadgeBg)));
-        pen := CreatePen(PS_SOLID, 1, DWORD(ColorToRGB(gBadgeBg)));
-        oldBrush := SelectObject(memDC, brush);
-        oldPen := SelectObject(memDC, pen);
-        RoundRect(memDC, 0, 0, w, h, radius * 2, radius * 2);
-        SelectObject(memDC, oldBrush);
-        SelectObject(memDC, oldPen);
-        DeleteObject(brush);
-        DeleteObject(pen);
-
-        // Name, centred.
         SetBkMode(memDC, TRANSPARENT);
-        SetTextColor(memDC, DWORD(ColorToRGB(gBadgeText)));
+        SetTextColor(memDC, RGB(255, 255, 255));
         TextOutW(memDC, (w - txtW) div 2, (h - txtH) div 2,
           PWideChar(wnick), Length(wnick));
-
         GdiFlush;
 
-        // Force alpha=255 for every pixel inside the rounded shape (with A=255
-        // the straight RGB already equals its premultiplied value); clear the
-        // four rounded corners to fully transparent (RGB+A=0, no additive halo).
+        // Composite, premultiplied BGRA: text over the pill body, both
+        // clipped to the antialiased outline.
         for yy := 0 to h - 1 do
-        begin
-          pRow := PByte(bits) + yy * w * 4;
           for xx := 0 to w - 1 do
-            if BadgePixelInside(xx, yy, w, h, radius) then
-              (pRow + xx * 4 + 3)^ := 255
-            else
-              PDWord(pRow + xx * 4)^ := 0;
-        end;
+          begin
+            p := PByte(bits) + (yy * w + xx) * 4;
+            shapeA := BadgeCoverage(xx, yy, w, h, radius);
+            textA := (p + 1)^ / 255 * shapeA;
+            outA := textA + fillA * shapeA * (1 - textA);
+            p^ := Round(ib * textA + fb * fillA * shapeA * (1 - textA));
+            (p + 1)^ := Round(ig * textA + fg * fillA * shapeA * (1 - textA));
+            (p + 2)^ := Round(ir * textA + fr * fillA * shapeA * (1 - textA));
+            (p + 3)^ := Round(outA * 255);
+          end;
 
         // Blit the DIB to the layered window (position kept; size follows psize).
         screenDC := GetDC(0);
@@ -2997,6 +3068,14 @@ begin
   finally
     DeleteDC(memDC);
   end;
+end;
+
+// SetTitleColor gave the caption new text colour: a pill that takes its tint
+// from the caption has to follow. Repainting keeps the size, so no move.
+procedure BadgeCaptionTextChanged(owner: HWND);
+begin
+  if (gBadgeHWnd <> 0) and (owner = gBadgeOwner) and (gBadgeBg = clNone) then
+    PaintBadge;
 end;
 
 // WndProc of the pill window: handle clicks and the hand cursor.

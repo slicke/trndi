@@ -2990,18 +2990,20 @@ begin
   if not multi then
     Exit;
 
-  // The badge wears the user's colour when set; otherwise a subtle theme-aware
-  // chip so the name stays legible on the default caption.
+  // The badge wears the user's colour when set. Without one, clNone leaves the
+  // look to the platform: a neutral chip, or (Windows) a wash of the caption
+  // text colour that follows the title bar as the reading recolours it.
   if pnMultiUser.Color <> clBlack then
     bg := pnMultiUser.Color
-  else if native.isDarkMode then
-    bg := RGBToColor(64, 64, 68)
   else
-    bg := RGBToColor(228, 228, 231);
+    bg := clNone;
   // A small pill needs maximum legibility, so the text is straight black/white
   // contrast (same rule as the title-bar text). A same-hue tint washes out on
   // light account colours such as yellow.
-  txt := IfThen(IsLightColor(bg), clBlack, clWhite);
+  if bg <> clNone then
+    txt := IfThen(IsLightColor(bg), clBlack, clWhite)
+  else
+    txt := clNone;
 
   // Drawn bar (Wayland): the chip lives inside the bar we paint ourselves, so
   // no platform support is needed. Without an account colour it is left to
