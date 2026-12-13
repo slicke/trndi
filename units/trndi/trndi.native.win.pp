@@ -1165,6 +1165,8 @@ var
   // its own. Unknown until SetTitleColor succeeds: the system default applies.
   gCaptionTextOwner: HWND = 0;
   gCaptionText: TColor = clNone;
+  // The window the user badge sits on (declared here: SetTitleColor reads it).
+  gBadgeOwner: HWND = 0;
 
 procedure BadgeCaptionTextChanged(owner: HWND); forward;
 
@@ -1191,7 +1193,11 @@ begin
 
   Result := HrSucceeded(hrCaption) and HrSucceeded(hrText);
 
-  if Result and ((HWND(form) <> gCaptionTextOwner) or (gCaptionText = clNone)
+  // A dialog styling its own caption must not evict the colour held for the
+  // badge's window: the badge would repaint in the theme default.
+  if Result and ((HWND(form) = gBadgeOwner) or (gCaptionTextOwner = 0)
+    or (gCaptionTextOwner <> gBadgeOwner))
+    and ((HWND(form) <> gCaptionTextOwner) or (gCaptionText = clNone)
     or (ColorToRGB(Text) <> ColorToRGB(gCaptionText))) then
   begin
     gCaptionTextOwner := HWND(form);
@@ -2782,7 +2788,6 @@ const
 
 var
   gBadgeHWnd: HWND = 0;
-  gBadgeOwner: HWND = 0;
   gBadgeOwnerOldProc: PtrInt = 0;
   gBadgeClassReg: boolean = false;
   gBadgeBridge: TTrndiWakeBridge = nil;

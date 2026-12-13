@@ -987,7 +987,9 @@ begin
       Result := false;
       Exit;
     end;
-    if loF >= hiF then
+    // Compared as stored: two values a hair apart round to the same mg/dL
+    // and would leave no in-range value.
+    if Round(loF * BG_MGDL_PER_MMOL) >= Round(hiF * BG_MGDL_PER_MMOL) then
     begin
       errMsg := WZ_ERR_THRESH_ORDER;
       Result := false;

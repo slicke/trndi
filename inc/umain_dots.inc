@@ -761,6 +761,10 @@ begin
   below := pillT < 2;
   if below then
     pillT := ARect.Bottom + ringOff + n + 2;
+  // A dot too tall to leave room on either side: the label goes over it
+  // rather than off the surface.
+  if pillT + h > FTrendSurface.Height - 2 then
+    pillT := Max(2, FTrendSurface.Height - 2 - h);
   pillL := EnsureRange(cx - w div 2, 2, Max(2, FTrendSurface.Width - 2 - w));
   nx := EnsureRange(cx, pillL + padX, Max(pillL + padX, pillL + w - padX));
 
@@ -819,7 +823,8 @@ const
 var
   fontn: string;
   vis: array of integer;
-  i, ix, nVis, d, tw, th, h, w, maxW, pitch, step, gap, cx, cy, pillT: integer;
+  i, ix, nVis, d, tw, th, h, w, maxW, pitch, step, gap, cx, cy, pillT,
+  pillL: integer;
   above: boolean;
   mid: double;
   r: TRect;
@@ -906,12 +911,16 @@ begin
 
     tw := ACanvas.TextWidth(TrendSlots[ix].text);
     w := tw + h div 2;
-    DrawCapsule(ACanvas, cx - w div 2, pillT, w, h,
+    // Centred on the dot, but kept on the surface: the newest reading sits
+    // closer to the edge than half a label.
+    pillL := EnsureRange(cx - w div 2, 0, Max(0, FTrendSurface.Width - w));
+    DrawCapsule(ACanvas, pillL, pillT, w, h,
       TrendBackdropColorAt(pillT + h div 2));
     ACanvas.Brush.Style := bsClear;
     ACanvas.Font.Color := EnsureContrast(lVal.Font.Color,
       TrendBackdropColorAt(pillT + h div 2), DOT_TEXT_MIN_CONTRAST);
-    ACanvas.TextOut(cx - tw div 2, pillT + (h - th) div 2, TrendSlots[ix].text);
+    ACanvas.TextOut(pillL + (w - tw) div 2, pillT + (h - th) div 2,
+      TrendSlots[ix].text);
   end;
   ACanvas.Font.Style := [];
 end;
@@ -1823,6 +1832,14 @@ begin
   prevVisible := Copy(FTrendVisible);
   slideBy := FTrendSlideBy;
   FTrendSlideBy := 0;
+  // The grid moved: a saved hover index now names a different reading, which
+  // would take the ring without being under the pointer. Drop it; the next
+  // mouse move picks up whatever is there.
+  if slideBy > 0 then
+  begin
+    FHoverDotIx := 0;
+    FHoverPredictIx := 0;
+  end;
 
   cw := ClientWidth;
   ch := ClientHeight;
