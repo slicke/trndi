@@ -863,7 +863,10 @@ begin
 
   if FontTXTInList(fontn) then
     ACanvas.Font.Name := fontn;
-  ACanvas.Font.Height := -Max(LABEL_FONT_MIN_PX, Round(d * 0.6));
+  // The type follows the dot, which follows the window's width: in a wide,
+  // low window it is held to what the surface's height can show.
+  ACanvas.Font.Height := -Max(LABEL_FONT_MIN_PX,
+    Min(Round(d * 0.6), FTrendSurface.Height div 2));
   ACanvas.Font.Style := [fsBold];
   ACanvas.Brush.Style := bsClear;
 

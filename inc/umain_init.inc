@@ -1398,6 +1398,11 @@ var
 begin
   if FShuttingDown then
     Exit;
+  // A browser re-login is already recovering from an earlier failure and
+  // reconnects by itself. Carrying on would find both it and Settings
+  // unavailable, read that as a cancelled setup and close Trndi.
+  if FReloginBusy then
+    Exit;
 
   // The worker has left Synchronize by now (ApplyConnectResult queued this
   // call and returned); reap it so the api it used can be replaced below.
@@ -1630,6 +1635,10 @@ end;
 procedure TfBG.ResumeBootAfterCancelledClose;
 begin
   if firstboot or (api = nil) or (not FBootConnectPending) then
+    Exit;
+  // The re-login in progress ends in ReconnectApi, which arms the boot fetch
+  // itself; one armed here would retry on the login that just failed.
+  if FReloginBusy then
     Exit;
   // A retry countdown was already waiting: let it fire now rather than arm
   // a second boot fetch beside it.
