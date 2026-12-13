@@ -985,6 +985,10 @@ begin
     SafeThreadJoin(FPredictionThread);
     FreeAndNil(FPredictionThread);
   end;
+  // Same gate as the fetches: no new worker on a backend that is still
+  // connecting or that ReconnectApi is about to free.
+  if FBootConnectPending then
+    Exit;
   predictionHorizon := native.GetIntSetting('predictions.future_limit', DEFAULT_PREDICTION_FUTURE_LIMIT);
   FPredictionThread := TPredictionThread.Create(Self, predictionHorizon);
   FPredictStrip.Message := RS_PREDICTIONS_UNAVAILABLE;
@@ -1873,6 +1877,15 @@ begin
   if api = nil then
   begin
     ShowMessage(RS_API_NOT_READY);
+    Exit;
+  end;
+
+  // Mirror RequestAsyncFetch: while a connect or reconnect is pending the
+  // backend is unconnected or about to be freed (ReconnectApi pumps messages
+  // after its worker drain), so no new worker may take hold of it.
+  if FBootConnectPending then
+  begin
+    TrndiDLog('RequestHistoryFetch: dropped — connect still pending');
     Exit;
   end;
 

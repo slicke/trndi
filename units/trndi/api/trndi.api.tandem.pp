@@ -803,7 +803,7 @@ begin
       // A pump whose clock once stood far in the future keeps reporting that
       // date after the clock is corrected, so a date more than a day ahead
       // says nothing about which pump is in use and is passed over too.
-      futureCutoff := FormatDateTime('yyyy-mm-dd"T"hh:nn:ss', Now + 1);
+      futureCutoff := FormatDateTime('yyyy-mm-dd"T"hh":"nn":"ss', Now + 1);
       bestDate := '';
       fallbackId := '';
       for i := 0 to pumpsArray.Count - 1 do

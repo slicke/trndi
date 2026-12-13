@@ -2579,6 +2579,14 @@ msgctxt "trndi.strings.rs_refresh_prompt"
 msgid "Refresh?"
 msgstr "Opdater?"
 
+#: trndi.strings.rs_relogin_ask
+msgid "Log in again now? A browser window opens for the sign-in, and Trndi reconnects as soon as it is done."
+msgstr "Log ind igen nu? Et browservindue åbnes til login, og Trndi genopretter forbindelsen, så snart det er gennemført."
+
+#: trndi.strings.rs_relogin_title
+msgid "Log in again"
+msgstr "Log ind igen"
+
 #: trndi.strings.rs_report_at
 #, object-pascal-format, fuzzy
 msgctxt "trndi.strings.rs_report_at"
@@ -3020,6 +3028,11 @@ msgstr "Antal aflæsninger"
 msgctxt "trndi.strings.rs_tir_span"
 msgid "in range over the last %s"
 msgstr "inden for mål de seneste %s"
+
+#: trndi.strings.rs_tir_split
+#, object-pascal-format
+msgid "↓%d%%  ↑%d%%"
+msgstr "↓%d%%  ↑%d%%"
 
 #: trndi.strings.rs_tir_title
 msgctxt "trndi.strings.rs_tir_title"

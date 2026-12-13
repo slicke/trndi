@@ -1457,7 +1457,7 @@ end;
 function TfBG.OfferWebRelogin(const AReason: string): boolean;
 var
   cls: TrndiAPIClass;
-  cred, reason: string;
+  cred, reason, startType, startTarget: string;
 begin
   Result := false;
   if FReloginBusy or FShuttingDown or (not ApiSupportsWebLogin) then
@@ -1479,8 +1479,21 @@ begin
     if FShuttingDown then
       Exit;
 
+    // The window stays live while the browser runs, so Settings can be
+    // opened and saved meanwhile. A login captured for the backend that was
+    // configured when it started must not land on a different one.
+    startType := native.GetSetting('remote.type');
+    startTarget := native.GetSetting('remote.target');
+
     if (not CaptureWebLogin(cls, cred)) or FShuttingDown then
       Exit;
+
+    if (native.GetSetting('remote.type') <> startType)
+      or (native.GetSetting('remote.target') <> startTarget) then
+    begin
+      TrndiDLog('OfferWebRelogin: backend changed during the login — discarding it');
+      Exit;
+    end;
 
     ReconnectApi(cred);
     Result := true;
