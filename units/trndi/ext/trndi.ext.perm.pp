@@ -40,6 +40,8 @@
  *   extension uses that its @perms leaves out, and the hint its error gets.
  * - 2026-12-19: Its guards taken in any spacing and quotes, and only on
  *   Trndi itself (MyTrndi.net?. guards nothing).
+ * - 2026-12-19: Its uses and imports found in any spacing, and its "needs"
+ *   text a resourcestring.
  *)
 
 unit trndi.ext.perm;
@@ -151,6 +153,7 @@ function ExtUnaskedUses(const Script: string; const Requested: TExtPermSet): str
 function ExtUnaskedHint(const Msg, Unasked: string): string;
 
 resourcestring
+  RS_EXT_UNASKED_USE = '%s needs %s';
   RS_EXT_UNASKED_HINT = ', perhaps as %s, which its @perms leaves out';
 
 implementation
@@ -173,24 +176,6 @@ end;
 function IsIdentChar(c: char): boolean;
 begin
   Result := c in ['A'..'Z', 'a'..'z', '0'..'9', '_', '$'];
-end;
-
-{ Whether Script has Word with no identifier character on either side of
-  it, and no dot before it: obj.runCMD is some other object's runCMD. }
-function HasWord(const Script, Word: string): boolean;
-var
-  at, after: integer;
-begin
-  at := Pos(Word, Script);
-  while at > 0 do
-  begin
-    after := at + Length(Word);
-    if ((at = 1) or not (IsIdentChar(Script[at - 1]) or (Script[at - 1] = '.'))) and
-      ((after > Length(Script)) or not IsIdentChar(Script[after])) then
-      Exit(True);
-    at := PosEx(Word, Script, at + 1);
-  end;
-  Result := False;
 end;
 
 function IsSpaceChar(c: char): boolean;
@@ -290,7 +275,7 @@ end;
 function TrndiImports(const Script: string): TStringArray;
 var
   at, open, close, i, j: integer;
-  rest, item: string;
+  item: string;
   items: TStringArray;
 begin
   Result := nil;
@@ -304,9 +289,8 @@ begin
     // Only what lies between import and its brace: no ; or other import.
     if Pos(';', Copy(Script, at, open - at)) = 0 then
     begin
-      rest := TrimLeft(Copy(Script, close + 1, 40));
-      if (Copy(rest, 1, 4) = 'from') and
-        ((Pos('"trndi"', Copy(rest, 5, 20)) > 0) or (Pos('''trndi''', Copy(rest, 5, 20)) > 0)) then
+      if MatchesAt(Script, close + 1, ['from', '"trndi"']) or
+        MatchesAt(Script, close + 1, ['from', '''trndi''']) then
       begin
         items := Copy(Script, open + 1, close - open - 1).Split([',']);
         for i := 0 to High(items) do
@@ -346,7 +330,7 @@ begin
       Continue;
     if HasUseGuard(Script, use.Name) then
       Continue;
-    used := HasWord(Script, use.Name);
+    used := HasSequence(Script, NameParts(use.Name));
     if use.Export <> '' then
       for name in imports do
         used := used or (name = use.Export);
@@ -354,7 +338,7 @@ begin
       Continue;
     if Result <> '' then
       Result := Result + LineEnding;
-    Result := Result + use.Name + ' needs ' + perm;
+    Result := Result + Format(RS_EXT_UNASKED_USE, [use.Name, perm]);
   end;
 end;
 

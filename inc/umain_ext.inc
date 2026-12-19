@@ -47,6 +47,7 @@
  *   subfolders (ExtensionGrantHash), so an edited module asks again.
  * - 2026-12-19: Says once per file version what an extension uses
  *   that its @perms leaves out, and keeps it for the engine's hint.
+ * - 2026-12-19: That notice waits to be dismissed on touch screens too.
  *)
  // Extension loading and helper functions
 {$ifdef TrndiExt}
@@ -496,14 +497,20 @@ begin
       if (extInfo^.Unasked <> '') and
         (nativeRef.GetSetting('ext.unasked.' + extId, '') <> hash) then
       begin
-        nativeRef.SetSetting('ext.unasked.' + extId, hash);
         if manifest.DisplayName <> '' then
           stmp := manifest.DisplayName
         else
           stmp := ExtractFileName(extFile);
-        ShowMessage(Format(RS_EXT_UNASKED_TITLE, [stmp]) + sLineBreak + sLineBreak +
+        // Modal, not ShowMessage: on a touch screen that is an overlay the
+        // next message replaces, and this one is not shown again.
+        SlickeMessage(sdsAuto, sSuccTitle, Format(RS_EXT_UNASKED_TITLE, [stmp]) + sLineBreak + sLineBreak +
           Format(RS_EXT_UNASKED_TEXT, [StringReplace(extInfo^.Unasked, LineEnding, ', ',
-          [rfReplaceAll]), ExtractFileName(extFile)]));
+          [rfReplaceAll]), ExtractFileName(extFile)]), uxmtInformation);
+        nativeRef.SetSetting('ext.unasked.' + extId, hash);
+        // The dialog pumps messages: the engine, and extInfo with it, may
+        // have been released meanwhile, as after the prompt above.
+        if TTrndiExtEngine.Existing = nil then
+          Break;
       end;
 
       // Register umain-level Trndi.* methods + promises gated by grants.

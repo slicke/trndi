@@ -38,6 +38,7 @@
  * MODIFICATION NOTICE (GPLv3 Section 5):
  * - 2026-12-19: Tests for ExtUnaskedUses and ExtUnaskedHint, and for its
  *   guards in any spacing and only on Trndi itself.
+ * - 2026-12-19: Tests for uses and imports in any spacing.
  *)
 
 unit ext_manifest_tests;
@@ -254,6 +255,15 @@ begin
   AssertEquals('a line break before as', 'Trndi.net needs net',
     ExtUnaskedUses('import {' + LineEnding + '  net' + LineEnding + '  as n' + LineEnding +
     '} from "trndi";', []));
+  AssertEquals('many blanks after from', 'Trndi.net needs net',
+    ExtUnaskedUses('import { net } from' + StringOfChar(' ', 60) + '"trndi";', []));
+  AssertEquals('another module before trndi', '',
+    ExtUnaskedUses('import { net } from "./n.js"; import "trndi";', []));
+  AssertEquals('blanks around the dot', 'Trndi.net needs net',
+    ExtUnaskedUses('Trndi . net.fetch(u);', []));
+  AssertEquals('a chain broken over lines', 'Trndi.net needs net',
+    ExtUnaskedUses('Trndi' + LineEnding + '  .net' + LineEnding + '  .fetch(u);', []));
+  AssertEquals('another object with blanks', '', ExtUnaskedUses('MyTrndi . net.fetch(u);', []));
 end;
 
 procedure TExtensionManifestTests.TestUnaskedUsesGuarded;
