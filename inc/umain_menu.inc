@@ -51,6 +51,10 @@
    day-long cache merged with the live readings, instead of bgs alone, and
    fetches the day first when the cache has not loaded yet; the separate
    "Show last-day readings" item and mi24hClick are gone. *)
+(* MODIFICATION NOTICE (2026-12-19): The Force Touchscreen choices go through
+   SetTouchOverride, which also refreshes HasTouch, so they take effect in the
+   main window at once and not only in dialogs. lDiffClick ignores the release
+   of a long press. *)
 (* Menu event handlers and UI click handlers for TfBG.
    Extracted from units/forms/umain.pp.
    Included in the implementation section of umain.pp only.
@@ -60,6 +64,8 @@
 // user's way to read it, so it is a notice in the window rather than a modal.
 procedure TfBG.lDiffClick({%H-}Sender: TObject);
 begin
+  if LongPressFired then
+    Exit; // The press opened the menu; this is only the finger lifting
   ShowInlineNotice(RS_DIFF);
 end;
 
@@ -216,14 +222,19 @@ begin
   Close;
 end;
 
+procedure TfBG.SetTouchOverride(AItem: TMenuItem; AValue: TTrndiBool);
+begin
+  miATouchYes.Checked := AItem = miATouchYes;
+  miATouchNo.Checked := AItem = miATouchNo;
+  miATouchAuto.Checked := AItem = miATouchAuto;
+
+  native.touchOverride := AValue;
+  HasTouch := native.HasTouchScreen(HasMultiTouch);
+end;
+
 procedure TfBG.miATouchAutoClick(Sender: TObject);
 begin
-  miATouchYes.Checked := false;
-  miATouchNo.Checked := false;
-  miATouchAuto.Checked := false;
-  (Sender as TMenuItem).Checked := true;
-
-  native.touchOverride := tbUnknown;
+  SetTouchOverride(Sender as TMenuItem, tbUnknown);
 end;
 
 procedure TfBG.miADotAdjustClick(Sender: TObject);
@@ -312,20 +323,12 @@ end;
 
 procedure TfBG.miATouchNoClick(Sender: TObject);
 begin
-  miATouchYes.Checked := false;
-  miATouchNo.Checked := false;
-  miATouchAuto.Checked := false;
-  (Sender as TMenuItem).Checked := true;
-  native.touchOverride := tbFalse;
+  SetTouchOverride(Sender as TMenuItem, tbFalse);
 end;
 
 procedure TfBG.miATouchYesClick(Sender: TObject);
 begin
-  miATouchYes.Checked := false;
-  miATouchNo.Checked := false;
-  miATouchAuto.Checked := false;
-  (Sender as TMenuItem).Checked := true;
-  native.touchOverride := tbTrue;
+  SetTouchOverride(Sender as TMenuItem, tbTrue);
 end;
 
 procedure TfBG.miDebugBackendClick(Sender: TObject);

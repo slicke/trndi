@@ -36,6 +36,11 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-19: On Wayland the compositor move starts once the pointer leaves
+ *   the drag slop instead of on the press, so a long press opens the touch
+ *   menu; a fullscreen window is no longer draggable. Added SetTouchOverride.
+ *   The delta, the arrow and the trend dots answer a long press too
+ *   (StartLongPress/StopLongPress), and the unused TTouchDetector is gone.
  * - 2026-12-13: Added FApiSetupKey, the remote.type and remote.target the
  *   live api was created from.
  * - 2026-12-08: PaintDotLabels: a click shows every reading's value beside
@@ -176,7 +181,7 @@ winsock,
 LazFileUtils, uconf, uwizard, trndi.native, Trndi.API, trndi.api.registry,
 {$ifdef DEBUG} trndi.api.debug_custom, trndi.api.debug, trndi.api.debug_edge, trndi.api.debug_lowsoon, trndi.api.debug_sensorexpiry, trndi.api.debug_missing, trndi.api.debug_firstXmissing, trndi.api.debug_intermittentmissing, trndi.api.debug_perfect, trndi.api.debug_firstmissing, trndi.api.debug_secondmissing, trndi.api.debug_slow, trndi.api.debug_faultysensor, trndi.api.debug_latemissing,{$endif}
 {$ifdef LCLQt6}Qt6, QtWidgets,{$endif}
-StrUtils, slicke.touchdetection, ufloat, uhistorygraph, LCLType, trndi.webserver.threaded, razer.chroma.factory, razer.chroma,
+StrUtils, ufloat, uhistorygraph, LCLType, trndi.webserver.threaded, razer.chroma.factory, razer.chroma,
 trndi.alert.engine,
 IntfGraphics, FPImage, GraphType;
 
@@ -590,6 +595,8 @@ TfBG = class(TForm)
       persistent connections. Called when the form is destroyed.
    }
   procedure FormDestroy({%H-}Sender: TObject);
+  procedure FormKeyDown({%H-}Sender: TObject; var {%H-}Key: word;
+    {%H-}Shift: TShiftState);
   procedure FormKeyPress({%H-}Sender: TObject; var Key: char);
   procedure lDiffClick({%H-}Sender: TObject);
   procedure lPredictClick({%H-}Sender: TObject);
@@ -617,6 +624,10 @@ TfBG = class(TForm)
   procedure miATouchClick({%H-}Sender: TObject);
   procedure miATouchNoClick({%H-}Sender: TObject);
   procedure miATouchYesClick({%H-}Sender: TObject);
+  {** Apply a choice from the Force Touchscreen menu: set the native override,
+      check the chosen item and re-read HasTouch/HasMultiTouch, which the
+      window's own gestures go by. }
+  procedure SetTouchOverride(AItem: TMenuItem; AValue: TTrndiBool);
   procedure miDebugBackendClick({%H-}Sender: TObject);
   procedure miExtLogClick({%H-}Sender: TObject);
   procedure miGuidelinesClick({%H-}Sender: TObject);
@@ -719,6 +730,18 @@ TfBG = class(TForm)
   {$endif}
 private
   procedure LayoutTouchMenu;
+  {** Arm the long-press timer for a press at X, Y (in the pressed control's
+      coordinates). Only remembers the point when there is no touch screen. }
+  procedure StartLongPress(X, Y: integer);
+  {** The press ended or turned into something else: no menu for it. }
+  procedure StopLongPress;
+  {** Whether the pointer has left the drag slop around the press point. }
+  function PastDragSlop(X, Y: integer): boolean;
+  {** Long press on the labels that, unlike lVal, do not drag the window. }
+  procedure LongPressMouseDown({%H-}Sender: TObject; Button: TMouseButton;
+    {%H-}Shift: TShiftState; X, Y: integer);
+  procedure LongPressMouseUp({%H-}Sender: TObject; {%H-}Button: TMouseButton;
+    {%H-}Shift: TShiftState; {%H-}X, {%H-}Y: integer);
   procedure TouchMenuAction(Sender: TObject);
   function AlertsSnoozed: boolean;
   function GetSensorBadgeText: string;
@@ -1941,17 +1964,17 @@ badge_font: integer = 8;
   // Touch screen
 StartTouch: TDateTime;
 IsTouched: boolean;
+LongPressFired: boolean; // the press opened a menu; its release is no click
 HasTouch: boolean;
 TouchMenuMouseDownFired: boolean; // prevents OnClick double-fire after OnMouseDown
 HasMultiTouch: boolean;
-touchHelper: TTouchDetector;
 
 privacyMode: boolean = false;
 
   // Handle dragging on window
 DraggingWin: boolean;
 DragStarted: boolean; // set once the pointer left the drag slop radius
-PX, PY: integer;
+PX, PY: integer; // where the press landed, in the pressed control's coordinates
 
 {$ifdef X_LINUXBSD}
 IsRaspberry: boolean;
@@ -2252,7 +2275,11 @@ begin
 
 end;
 
-procedure TfBG.FormMouseMove(Sender: TObject; Shift: TShiftState; X, Y: integer);
+{$ifdef LCLQt6}
+function TryQtStartSystemMove(AHandle: THandle): boolean; forward;
+{$endif}
+
+function TfBG.PastDragSlop(X, Y: integer): boolean;
 const
   // A finger resting on a touch panel keeps emitting motion events a few
   // pixels around the contact point. Below this radius the gesture is still a
@@ -2260,12 +2287,34 @@ const
   // tTouch and the long-press menu never opened on touch screens.
   DRAG_SLOP = 12;
 begin
+  Result := (Abs(X - PX) >= DRAG_SLOP) or (Abs(Y - PY) >= DRAG_SLOP);
+end;
+
+procedure TfBG.FormMouseMove(Sender: TObject; Shift: TShiftState; X, Y: integer);
+begin
   if DraggingWin then
   begin
     if not DragStarted then
     begin
-      if (Abs(X - PX) < DRAG_SLOP) and (Abs(Y - PY) < DRAG_SLOP) then
+      if not PastDragSlop(X, Y) then
         Exit;
+
+      {$ifdef LCLQt6}
+      // Wayland: only the compositor may move the window. Asking it here and
+      // not on the press leaves taps and long presses to us.
+      if TryQtStartSystemMove(Handle) then
+      begin
+        // The compositor owns the pointer now and swallows the mouse-up
+        // (KWin does; Mutter is more forgiving), so end the press here. LCL's
+        // implicit capture would otherwise stick to lVal forever and route
+        // every later press - title-bar buttons, resize grips - back to it.
+        DraggingWin := false;
+        StopLongPress;
+        SetCaptureControl(nil);
+        Exit;
+      end;
+      {$endif}
+
       DragStarted := true;
     end;
 
@@ -2280,9 +2329,8 @@ begin
     end;
   end
   else
-  // Don't enable touch timer on general mouse movement - only on actual lVal interaction
-// The timer will be enabled in lValMouseDown when there's actual touch/click on lVal
-  ;
+  if IsTouched and PastDragSlop(X, Y) then
+    StopLongPress; // A finger that slides is not holding
 end;
 
 // FormCloseQuery event handler - called BEFORE FormClose
@@ -2717,6 +2765,15 @@ begin
   if TouchMenuMouseDownFired then begin TouchMenuMouseDownFired := false; Exit; end;
   TouchMenuAction(Sender);
 end;
+
+// KeyPreview puts this ahead of the focused button. A press whose click never
+// arrived (the action hid the panel, or the finger slid off) leaves the flag
+// set, and it would swallow the Enter or Space that comes next.
+procedure TfBG.FormKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
+begin
+  TouchMenuMouseDownFired := false;
+end;
+
 procedure TfBG.FormResize(Sender: TObject);
 var
   warnTintTmp: TColor;
@@ -3042,56 +3099,57 @@ end;
 
 procedure TfBG.lValMouseDown(Sender: TObject; Button: TMouseButton;
 Shift: TShiftState; X, Y: integer);
-{$ifdef LCLQt6}
-var
-  QtWidget: TQtWidget;
-  sessionType: string;
-{$endif}
 begin
-  if ((Button = mbLeft) and (self.BorderStyle = bsNone)) or (Button = mbMiddle) then
-  begin   // Handle window moving
-    PX := X;
-    PY := Y;
-
-    {$ifdef LCLQt6}
-    sessionType := GetEnvironmentVariable('XDG_SESSION_TYPE');
-    if LowerCase(sessionType) = 'wayland' then
-      if TryQtStartSystemMove(Handle) then
-      begin
-        // The compositor owns the pointer now and swallows the mouse-up
-        // (KWin does; Mutter is more forgiving), so LCL's implicit capture
-        // from this mouse-down would otherwise stick to lVal forever and
-        // route every later press - title-bar buttons, resize grips - back
-        // here. Drop it so the next press starts clean.
-        SetCaptureControl(nil);
-        Exit; // compositor handles the move
-      end;
-    {$endif}
-
+  // Fullscreen is frameless too, but there is nowhere to move it
+  if (((Button = mbLeft) and (self.BorderStyle = bsNone)) or (Button = mbMiddle))
+    and not IsFullscreenNow then
+  begin   // Handle window moving; FormMouseMove takes over past the drag slop
     DraggingWin := true;
     DragStarted := false;
-    if not hasTouch then
-      Exit;
   end;
 
+  StartLongPress(X, Y);
+end;
 
-  if not hasTouch then
+procedure TfBG.StartLongPress(X, Y: integer);
+begin
+  PX := X;
+  PY := Y;
+  LongPressFired := false;
+  if not HasTouch then
     Exit;
 
-  // Handle touch screens
   StartTouch := Now;
   IsTouched := true;
+  tTouch.Enabled := false; // Restart the countdown if it was already running
   tTouch.Enabled := true;
+end;
 
+procedure TfBG.StopLongPress;
+begin
+  IsTouched := false;
+  tTouch.Enabled := false;
+  StartTouch := 0;
+end;
+
+procedure TfBG.LongPressMouseDown(Sender: TObject; Button: TMouseButton;
+Shift: TShiftState; X, Y: integer);
+begin
+  if Button = mbLeft then
+    StartLongPress(X, Y);
+end;
+
+procedure TfBG.LongPressMouseUp(Sender: TObject; Button: TMouseButton;
+Shift: TShiftState; X, Y: integer);
+begin
+  StopLongPress;
 end;
 
 // Handle mouse up on lVal
 procedure TfBG.lValMouseUp(Sender: TObject; Button: TMouseButton;
 Shift: TShiftState; X, Y: integer);
 begin
-  IsTouched := false;
-  tTouch.Enabled := false;
-  StartTouch := 0; // Reset the touch start time
+  StopLongPress;
 
   if DraggingWin then
   begin
