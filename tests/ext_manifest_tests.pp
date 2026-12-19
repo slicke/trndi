@@ -34,6 +34,11 @@
  *   license terms.
  *
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
+ *
+ * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-19: Tests for ExtUnaskedUses and ExtUnaskedHint, and for its
+ *   guards in any spacing and only on Trndi itself.
+ * - 2026-12-19: Tests for uses and imports in any spacing.
  *)
 
 unit ext_manifest_tests;
@@ -58,6 +63,9 @@ type
     procedure TestUtf8BomIsAccepted;
     procedure TestUseStrictPrologueIsSkipped;
     procedure TestBlankLineAfterPrologueIsRejected;
+    procedure TestUnaskedUses;
+    procedure TestUnaskedUsesGuarded;
+    procedure TestUnaskedHint;
   end;
 
 implementation
@@ -223,6 +231,91 @@ begin
   AssertEquals('single CR after prologue accepted', 'CR only', manifest.DisplayName);
   manifest := ParseExtManifest('"use strict";'#10'/* @name LF only */');
   AssertEquals('single LF after prologue accepted', 'LF only', manifest.DisplayName);
+end;
+
+procedure TExtensionManifestTests.TestUnaskedUses;
+begin
+  AssertEquals('nothing used', '', ExtUnaskedUses('Trndi.on("reading", f);', []));
+  AssertEquals('net used, not asked', 'Trndi.net needs net',
+    ExtUnaskedUses('Trndi.net.fetch(url);', []));
+  AssertEquals('net used and asked', '',
+    ExtUnaskedUses('Trndi.net.fetch(url);', [epNet]));
+  AssertEquals('a global', 'runCMD needs exec', ExtUnaskedUses('runCMD("ls");', []));
+  AssertEquals('another object''s runCMD', '', ExtUnaskedUses('tool.runCMD("ls");', []));
+  AssertEquals('a longer name', '', ExtUnaskedUses('Trndi.netStatus();', []));
+  AssertEquals('two at once', 'Trndi.net needs net' + LineEnding +
+    'Trndi.storage needs settings',
+    ExtUnaskedUses('Trndi.storage.get("k"); Trndi.net.fetch(u);', []));
+  AssertEquals('imported from the module', 'Trndi.net needs net',
+    ExtUnaskedUses('import Trndi, { data, net as n } from "trndi";', []));
+  AssertEquals('imported from elsewhere', '',
+    ExtUnaskedUses('import { net } from "./lib/net.js";', []));
+  AssertEquals('a tab before as', 'Trndi.net needs net',
+    ExtUnaskedUses('import {net'#9'as n} from "trndi";', []));
+  AssertEquals('a line break before as', 'Trndi.net needs net',
+    ExtUnaskedUses('import {' + LineEnding + '  net' + LineEnding + '  as n' + LineEnding +
+    '} from "trndi";', []));
+  AssertEquals('many blanks after from', 'Trndi.net needs net',
+    ExtUnaskedUses('import { net } from' + StringOfChar(' ', 60) + '"trndi";', []));
+  AssertEquals('another module before trndi', '',
+    ExtUnaskedUses('import { net } from "./n.js"; import "trndi";', []));
+  AssertEquals('blanks around the dot', 'Trndi.net needs net',
+    ExtUnaskedUses('Trndi . net.fetch(u);', []));
+  AssertEquals('a chain broken over lines', 'Trndi.net needs net',
+    ExtUnaskedUses('Trndi' + LineEnding + '  .net' + LineEnding + '  .fetch(u);', []));
+  AssertEquals('another object with blanks', '', ExtUnaskedUses('MyTrndi . net.fetch(u);', []));
+end;
+
+procedure TExtensionManifestTests.TestUnaskedUsesGuarded;
+begin
+  AssertEquals('typeof', '',
+    ExtUnaskedUses('if (typeof Trndi.net !== "undefined") Trndi.net.fetch(u);', []));
+  AssertEquals('optional chaining', '', ExtUnaskedUses('Trndi.net?.fetch(u);', []));
+  AssertEquals('permissions.has', '',
+    ExtUnaskedUses('if (Trndi.permissions.has("exec")) runCMD("ls");', []));
+  AssertEquals('capabilities', '',
+    ExtUnaskedUses('if (Trndi.api.capabilities.storage) Trndi.storage.get("k");', []));
+  AssertEquals('typeof another name guards nothing', 'Trndi.net needs net',
+    ExtUnaskedUses('typeof Trndi.netStatus; Trndi.net.fetch(u);', []));
+  AssertEquals('a guard for another permission', 'runCMD needs exec',
+    ExtUnaskedUses('if (Trndi.permissions.has("net")) runCMD("ls");', []));
+  AssertEquals('has with spaces', '',
+    ExtUnaskedUses('if (Trndi.permissions.has( "exec" )) runCMD("ls");', []));
+  AssertEquals('has in single quotes', '',
+    ExtUnaskedUses('if (Trndi.permissions.has(''exec'')) runCMD("ls");', []));
+  AssertEquals('has of a longer name', 'runCMD needs exec',
+    ExtUnaskedUses('if (Trndi.permissions.has("execute")) runCMD("ls");', []));
+  AssertEquals('a tab after typeof', '',
+    ExtUnaskedUses('if (typeof'#9'Trndi.net !== "undefined") Trndi.net.fetch(u);', []));
+  AssertEquals('typeof in brackets', '',
+    ExtUnaskedUses('if (typeof(Trndi.net) !== "undefined") Trndi.net.fetch(u);', []));
+  AssertEquals('typeofTrndi is a name of its own', 'Trndi.net needs net',
+    ExtUnaskedUses('typeofTrndi.net; Trndi.net.fetch(u);', []));
+  AssertEquals('?. on another object', 'Trndi.net needs net',
+    ExtUnaskedUses('const MyTrndi = {}; MyTrndi.net?.fetch(u); Trndi.net.fetch(u);', []));
+  AssertEquals('?. of a member named Trndi', 'Trndi.net needs net',
+    ExtUnaskedUses('o.Trndi.net?.fetch(u); Trndi.net.fetch(u);', []));
+  AssertEquals('a capability with spaces', '',
+    ExtUnaskedUses('if (Trndi.api.capabilities . storage) Trndi.storage.get("k");', []));
+  AssertEquals('a longer capability', 'Trndi.storage needs settings',
+    ExtUnaskedUses('if (Trndi.api.capabilities.storageFull) Trndi.storage.get("k");', []));
+  AssertEquals('capabilities with no flag guard nothing', 'Trndi.net needs net' + LineEnding +
+    'Trndi.storage needs settings',
+    ExtUnaskedUses('Trndi.api.capabilities; Trndi.net.fetch(u); Trndi.storage.get("k");', []));
+end;
+
+procedure TExtensionManifestTests.TestUnaskedHint;
+begin
+  AssertEquals('nothing unasked', 'TypeError: not a function',
+    ExtUnaskedHint('TypeError: not a function', ''));
+  AssertEquals('on the first line',
+    'TypeError: not a function, perhaps as runCMD needs exec, which its @perms leaves out'
+    + #10'    at <eval> (a.js:1)',
+    ExtUnaskedHint('TypeError: not a function'#10'    at <eval> (a.js:1)', 'runCMD needs exec'));
+  AssertEquals('lines joined',
+    'ReferenceError: x is not defined, perhaps as a, b, which its @perms leaves out',
+    ExtUnaskedHint('ReferenceError: x is not defined', 'a' + LineEnding + 'b'));
+  AssertEquals('another error', 'Error: boom', ExtUnaskedHint('Error: boom', 'runCMD needs exec'));
 end;
 
 initialization

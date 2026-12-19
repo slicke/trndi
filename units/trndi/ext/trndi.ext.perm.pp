@@ -34,6 +34,14 @@
  *   license terms.
  *
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
+ *
+ * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-19: ExtUnaskedUses and ExtUnaskedHint: what an
+ *   extension uses that its @perms leaves out, and the hint its error gets.
+ * - 2026-12-19: Its guards taken in any spacing and quotes, and only on
+ *   Trndi itself (MyTrndi.net?. guards nothing).
+ * - 2026-12-19: Its uses and imports found in any spacing, and its "needs"
+ *   text a resourcestring.
  *)
 
 unit trndi.ext.perm;
@@ -67,6 +75,14 @@ type
     ErrorMessage: string;
   end;
 
+  {** A part of the API that a promptable permission gives, and the name
+      the "trndi" module exports it under ('' for none). }
+  TExtUsePerm = record
+    Name: string;
+    Perm: TExtPermGroup;
+    Export: string;
+  end;
+
 const
   {** Always granted, no prompt. }
   PermBaseline: TExtPermSet = [epData, epUI, epTimers];
@@ -82,6 +98,23 @@ const
      'Make network requests (fetch)',
      'Run external programs (runCMD)',
      'Read/write Trndi settings and CGM thresholds');
+
+  {** What a promptable permission gives, which ExtUnaskedUses looks for:
+      the Trndi members and globals that are not there without it. A new
+      gated function or namespace adds its line here. }
+  ExtUsePerms: array[0..7] of TExtUsePerm = (
+    (Name: 'Trndi.net'; Perm: epNet; Export: 'net'),
+    (Name: 'runCMD'; Perm: epExec; Export: ''),
+    (Name: 'Trndi.storage'; Perm: epSettings; Export: 'storage'),
+    (Name: 'Trndi.getSetting'; Perm: epSettings; Export: ''),
+    (Name: 'Trndi.setSetting'; Perm: epSettings; Export: ''),
+    (Name: 'Trndi.setTimeAndRange'; Perm: epSettings; Export: ''),
+    (Name: 'Trndi.setOverrideThresholdMinutes'; Perm: epSettings; Export: ''),
+    (Name: 'setLimits'; Perm: epSettings; Export: ''));
+  {** The Trndi.api.capabilities flag that tells a script it has the
+      permission, '' for a baseline group. }
+  PermCapability: array[TExtPermGroup] of string =
+    ('', '', '', 'network', 'exec', 'storage');
 
 {** Parse the leading /* ... */ block from an extension source. A UTF-8 BOM
     and a single compiler-emitted "use strict"; prologue line are tolerated
@@ -105,6 +138,24 @@ function CSVToPermSet(const s: string): TExtPermSet;
 {** Map a name like "net" to epNet. Returns False if unknown. }
 function ParsePermName(const s: string; out g: TExtPermGroup): boolean;
 
+{** What Script uses that Requested (@perms) does not give, as
+    "runCMD needs exec" lines, '' for nothing: the names of ExtUsePerms, and
+    what it imports by name from "trndi". A use the script guards is taken
+    to be meant and left out: typeof Trndi.net, Trndi.net?., or anywhere in
+    the script permissions.has("net") or capabilities.network, with any
+    whitespace between their parts and any quotes. Text alone:
+    a use in a comment or a string counts too. }
+function ExtUnaskedUses(const Script: string; const Requested: TExtPermSet): string;
+
+{** Msg with a hint at the end of its first line when that line is an
+    error for a missing name (a TypeError about undefined or not a function,
+    or a ReferenceError) and Unasked (ExtUnaskedUses) is not empty; else Msg. }
+function ExtUnaskedHint(const Msg, Unasked: string): string;
+
+resourcestring
+  RS_EXT_UNASKED_USE = '%s needs %s';
+  RS_EXT_UNASKED_HINT = ', perhaps as %s, which its @perms leaves out';
+
 implementation
 
 function ParsePermName(const s: string; out g: TExtPermGroup): boolean;
@@ -120,6 +171,193 @@ begin
       g := gi;
       Exit(True);
     end;
+end;
+
+function IsIdentChar(c: char): boolean;
+begin
+  Result := c in ['A'..'Z', 'a'..'z', '0'..'9', '_', '$'];
+end;
+
+function IsSpaceChar(c: char): boolean;
+begin
+  Result := c in [' ', #9, #10, #11, #12, #13];
+end;
+
+{ Whether Script has Parts one after the other from At, with any
+  whitespace between them, and some where two identifiers meet; the
+  last, when it ends in an identifier, with none following it. }
+function MatchesAt(const Script: string; At: integer; const Parts: array of string): boolean;
+var
+  i, start: integer;
+  part, last: string;
+begin
+  Result := False;
+  for i := 0 to High(Parts) do
+  begin
+    part := Parts[i];
+    start := At;
+    while (At <= Length(Script)) and IsSpaceChar(Script[At]) do
+      Inc(At);
+    if (i > 0) and (At = start) and IsIdentChar(Parts[i - 1][Length(Parts[i - 1])]) and
+      IsIdentChar(part[1]) then
+      Exit;
+    if Copy(Script, At, Length(part)) <> part then
+      Exit;
+    Inc(At, Length(part));
+  end;
+  last := Parts[High(Parts)];
+  Result := (At > Length(Script)) or not IsIdentChar(last[Length(last)]) or
+    not IsIdentChar(Script[At]);
+end;
+
+{ Whether Script has Parts (see MatchesAt) where the first begins a name
+  of its own: no identifier character before it, nor a dot unless
+  DotBefore (Trndi.api.capabilities is reached through others). }
+function HasSequence(const Script: string; const Parts: array of string;
+  DotBefore: boolean = False): boolean;
+var
+  at: integer;
+begin
+  at := Pos(Parts[0], Script);
+  while at > 0 do
+  begin
+    if ((at = 1) or not (IsIdentChar(Script[at - 1]) or
+      (not DotBefore and (Script[at - 1] = '.')))) and MatchesAt(Script, at, Parts) then
+      Exit(True);
+    at := PosEx(Parts[0], Script, at + 1);
+  end;
+  Result := False;
+end;
+
+{ Name (Trndi.net, runCMD) as the parts HasSequence takes: Trndi . net. }
+function NameParts(const Name: string): TStringArray;
+var
+  dot: integer;
+begin
+  dot := Pos('.', Name);
+  if dot = 0 then
+    Result := [Name]
+  else
+    Result := Concat([Copy(Name, 1, dot - 1), '.'], NameParts(Copy(Name, dot + 1, MaxInt)));
+end;
+
+{ Whether Script guards Name: typeof Name, typeof(Name) or Name?. }
+function HasUseGuard(const Script, Name: string): boolean;
+var
+  parts: TStringArray;
+begin
+  parts := NameParts(Name);
+  Result := HasSequence(Script, Concat(['typeof'], parts)) or
+    HasSequence(Script, Concat(['typeof', '('], parts)) or
+    HasSequence(Script, Concat(parts, ['?.']));
+end;
+
+{ Whether Script asks permissions.has for Perm, or reads capabilities.Cap
+  (Cap not ''), in any spacing and quotes. }
+function HasPermGuard(const Script, Perm, Cap: string): boolean;
+const
+  Quotes = '"''`';
+var
+  i: integer;
+  arg: string;
+begin
+  for i := 1 to Length(Quotes) do
+  begin
+    arg := Quotes[i] + Perm + Quotes[i];
+    if HasSequence(Script, ['Trndi', '.', 'permissions', '.', 'has', '(', arg, ')']) or
+      HasSequence(Script, ['permissions', '.', 'has', '(', arg, ')']) then
+      Exit(True);
+  end;
+  Result := (Cap <> '') and HasSequence(Script, ['capabilities', '.', Cap], True);
+end;
+
+// The names Script imports from "trndi" with import Trndi, { a, b as c }.
+function TrndiImports(const Script: string): TStringArray;
+var
+  at, open, close, i, j: integer;
+  item: string;
+  items: TStringArray;
+begin
+  Result := nil;
+  at := Pos('import', Script);
+  while at > 0 do
+  begin
+    open := PosEx('{', Script, at);
+    close := PosEx('}', Script, open + 1);
+    if (open = 0) or (close = 0) then
+      Break;
+    // Only what lies between import and its brace: no ; or other import.
+    if Pos(';', Copy(Script, at, open - at)) = 0 then
+    begin
+      if MatchesAt(Script, close + 1, ['from', '"trndi"']) or
+        MatchesAt(Script, close + 1, ['from', '''trndi''']) then
+      begin
+        items := Copy(Script, open + 1, close - open - 1).Split([',']);
+        for i := 0 to High(items) do
+        begin
+          item := Trim(items[i]);
+          // The name before "as", after any blank: a tab or a line break too.
+          for j := 1 to Length(item) do
+            if item[j] in [' ', #9, #10, #13] then
+            begin
+              item := Copy(item, 1, j - 1);
+              Break;
+            end;
+          if item <> '' then
+            Result := Concat(Result, [item]);
+        end;
+      end;
+    end;
+    at := PosEx('import', Script, at + 6);
+  end;
+end;
+
+function ExtUnaskedUses(const Script: string; const Requested: TExtPermSet): string;
+var
+  use: TExtUsePerm;
+  imports: TStringArray;
+  name, perm: string;
+  used: boolean;
+begin
+  Result := '';
+  imports := TrndiImports(Script);
+  for use in ExtUsePerms do
+  begin
+    if use.Perm in Requested then
+      Continue;
+    perm := PermGroupName[use.Perm];
+    if HasPermGuard(Script, perm, PermCapability[use.Perm]) then
+      Continue;
+    if HasUseGuard(Script, use.Name) then
+      Continue;
+    used := HasSequence(Script, NameParts(use.Name));
+    if use.Export <> '' then
+      for name in imports do
+        used := used or (name = use.Export);
+    if not used then
+      Continue;
+    if Result <> '' then
+      Result := Result + LineEnding;
+    Result := Result + Format(RS_EXT_UNASKED_USE, [use.Name, perm]);
+  end;
+end;
+
+function ExtUnaskedHint(const Msg, Unasked: string): string;
+var
+  eol: integer;
+  first: string;
+begin
+  Result := Msg;
+  if Unasked = '' then
+    Exit;
+  eol := Pos(#10, Msg);
+  if eol = 0 then
+    eol := Length(Msg) + 1;
+  first := TrimRight(Copy(Msg, 1, eol - 1));
+  if ((Pos('TypeError', first) > 0) and ((Pos('undefined', first) > 0) or
+    (Pos('not a function', first) > 0))) or (Pos('ReferenceError', first) > 0) then
+    Result := first + Format(RS_EXT_UNASKED_HINT,
+      [StringReplace(Unasked, LineEnding, ', ', [rfReplaceAll])]) + Copy(Msg, eol, MaxInt);
 end;
 
 function PermSetToCSV(const s: TExtPermSet): string;

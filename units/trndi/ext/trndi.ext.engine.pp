@@ -46,6 +46,8 @@
  *   "trndi" module and ModuleRootForContext; see trndi.ext.modules.
  * - 2026-11-01: ModuleEntryForContext, so the normalizer lets an extension
  *   import its own top-level file and no other.
+ * - 2026-12-19: TExtContextInfo.Unasked and WithUnaskedHint, which
+ *   errors get; an unhandled rejection's alert names its extension.
  *)
 unit trndi.ext.engine;
 
@@ -156,6 +158,7 @@ TJSTimerInfoList = specialize TFPGList<PJSTimerInfo>;
 TPendingRejection = record
   Key: UInt64;
   Msg: string;
+  Name: string;              // the extension's name, '' for none
 end;
 
   {** Per-extension JavaScript context (Path B isolation).
@@ -170,6 +173,7 @@ TExtContextInfo = record
   DisplayName: string;       // parsed from header (first line)
   Author: string;            // parsed from header ("(c) ..." line)
   Granted: TExtPermSet;      // baseline + user-approved promptable perms
+  Unasked: string;           // ExtUnaskedUses: what @perms leaves out, by line
 end;
 
 TExtContSlickeList = specialize TFPGList<PExtContextInfo>;
@@ -531,7 +535,7 @@ public
     const pos: integer): RawUtf8;
 
     {** Show an informational alert dialog to the user. }
-  procedure alert(const msg: string);
+  procedure alert(const msg: string; const AName: string = '');
 
     {** Access a registered callback by name. }
   property callback[f: string]: TJSCallback read findCallback;
@@ -542,7 +546,7 @@ public
   procedure OnJSTimer(Sender: TObject);
 
     {** Record a rejection with no handler yet (from PromiseRejectionTracker). }
-  procedure NoteRejection(key: UInt64; const msg: string);
+  procedure NoteRejection(key: UInt64; const msg: string; const AName: string = '');
     {** Cancel a pending rejection report: a handler was attached after all. }
   procedure NoteRejectionHandled(key: UInt64);
     {** Alert any rejections still unhandled once the job queue has drained. }
@@ -622,6 +626,9 @@ public
         context. Wired into @code(ConsoleExtNameLookup) so the shared console
         buffer can attribute entries to their extension. }
   function ExtensionNameForContext(ctx: JSContext): string;
+    {** AMsg with ExtUnaskedHint's hint for what the extension owning
+        @code(ctx) uses that its manifest leaves out (TExtContextInfo.Unasked). }
+  function WithUnaskedHint(ctx: JSContext; const AMsg: string): string;
 
     {** Stable filename-derived id of the extension owning @code(ctx), or ''
         for the admin/template context. Unlike the display name this is
@@ -779,7 +786,8 @@ begin
         // DumpError, not ErrorMessage: it appends the JS stack trace, so the
         // extension console shows where in the callback the throw happened.
         TimerInfo^.Context^.DumpError(err);
-        Engine.SetOutput('Timer callback error: ' + string(err));
+        Engine.SetOutput('Timer callback error: ' +
+          Engine.WithUnaskedHint(TimerInfo^.Context, string(err)));
       end;
     except on E: Exception do
         TTrndiExtEngine.Instance.SetOutput('Timer exception: ' + E.Message);
@@ -862,9 +870,12 @@ end;
 ******************************************************************************}
 
 {** Show a simple informational alert. }
-procedure TTrndiExtEngine.alert(const msg: string);
+procedure TTrndiExtEngine.alert(const msg: string; const AName: string);
 begin
-  uxResponse(mtInformation, msg, RS_EXT_USER_INFO);
+  if AName <> '' then
+    uxResponse(mtInformation, msg, AName)
+  else
+    uxResponse(mtInformation, msg, RS_EXT_USER_INFO);
 end;
 
 {** Show a UX dialog and return the button pressed. }
@@ -1264,7 +1275,7 @@ begin
   if TTrndiExtEngine.HasInstance then
     eng := TTrndiExtEngine.Instance;
   if eng <> nil then
-    eng.SetOutput(string(msg));
+    eng.SetOutput(eng.WithUnaskedHint(ctx, string(msg)));
 end;
 
 {** Create QuickJS runtime/context, expose 'Trndi', set up promises and timer, register base functions. }
@@ -2298,6 +2309,18 @@ begin
     end;
 end;
 
+function TTrndiExtEngine.WithUnaskedHint(ctx: JSContext; const AMsg: string): string;
+var
+  i: integer;
+begin
+  Result := AMsg;
+  if (ctx = nil) or (not Assigned(FExtContexts)) then
+    Exit;
+  for i := 0 to FExtContexts.Count - 1 do
+    if (FExtContexts[i] <> nil) and (FExtContexts[i]^.Ctx = ctx) then
+      Exit(ExtUnaskedHint(AMsg, FExtContexts[i]^.Unasked));
+end;
+
 function TTrndiExtEngine.ExtensionIdForContext(ctx: JSContext): string;
 var
   i: integer;
@@ -2626,6 +2649,7 @@ begin
 
   if loadErr <> '' then
   try
+    loadErr := WithUnaskedHint(ctx, loadErr);
     ExtError(sdsAuto, 'Error loading', loadErr);
     Result := 'Error: ' + loadErr;
   except
@@ -2688,6 +2712,7 @@ begin
     // Eval already took the exception off the context, so err is the only copy
     // that still exists. Fetching it a second time yields [uninitialized], and
     // reading properties off that leaves a fresh TypeError pending.
+    err := WithUnaskedHint(ctx, err);
     ExtError(sdsAuto, 'Error loading', err);
     Result := 'Error: ' + err;
   except
@@ -3357,7 +3382,8 @@ begin
     FlushPendingRejections;
 end;
 
-procedure TTrndiExtEngine.NoteRejection(key: UInt64; const msg: string);
+procedure TTrndiExtEngine.NoteRejection(key: UInt64; const msg: string;
+const AName: string);
 var
   i: integer;
 begin
@@ -3365,11 +3391,13 @@ begin
     if FPendingRejections[i].Key = key then
     begin
       FPendingRejections[i].Msg := msg;
+      FPendingRejections[i].Name := AName;
       Exit;
     end;
   SetLength(FPendingRejections, Length(FPendingRejections) + 1);
   FPendingRejections[High(FPendingRejections)].Key := key;
   FPendingRejections[High(FPendingRejections)].Msg := msg;
+  FPendingRejections[High(FPendingRejections)].Name := AName;
 end;
 
 procedure TTrndiExtEngine.NoteRejectionHandled(key: UInt64);
@@ -3399,9 +3427,9 @@ begin
   FPendingRejections := nil;
   for i := 0 to High(pending) do
     if pending[i].Msg <> '' then
-      alert('Unhandled Promise rejection: ' + pending[i].Msg)
+      alert('Unhandled Promise rejection: ' + pending[i].Msg, pending[i].Name)
     else
-      alert('Unhandled Promise rejection: [no error message]');
+      alert('Unhandled Promise rejection: [no error message]', pending[i].Name);
 end;
 
 {** Free retired timers parked by TJSTimerHandler.OnTimer / JSClearTimer.

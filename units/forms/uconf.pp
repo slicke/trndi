@@ -39,6 +39,8 @@
 
 (*
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-19: The Extensions page says what an extension uses that its
+ *   @perms leaves out.
  * - 2026-11-04: Added cbHideFromCapture (hide Trndi from screen sharing).
  * - 2026-10-13: HelpOverflows measures the help text on a temporary bitmap
  *   instead of the strip's control canvas.
@@ -1115,6 +1117,7 @@ RS_NO_COPYRIGHT = '- Extension has no copyright info -';
 
 RS_EXT_REQUESTS = 'Requests: ';
 RS_EXT_GRANTED = 'Granted: ';
+RS_EXT_UNASKED_SETTINGS = 'Not in @perms, so it fails: ';
 RS_EXT_NOT_APPROVED = ' (not yet approved)';
 RS_EXT_CHANGED = ' (changed since approval — Trndi will ask again)';
 
@@ -1882,7 +1885,7 @@ procedure TfConf.lbExtensionsSelectionChange(Sender: TObject; User: boolean);
 var
   fileStream: TFileStream;
   ss: TStringStream;
-  path, scriptText, permsCsv, extId, storedHash: string;
+  path, scriptText, permsCsv, extId, storedHash, unasked: string;
   manifest: TExtManifest;
   granted: TExtPermSet;
 {$endif}
@@ -1980,6 +1983,14 @@ begin
       lExtPerms.Caption := RS_EXT_REQUESTS + permsCsv + RS_EXT_CHANGED
     else
       lExtPerms.Caption := RS_EXT_REQUESTS + permsCsv + RS_EXT_NOT_APPROVED;
+  end;
+  unasked := ExtUnaskedUses(scriptText, manifest.Requested);
+  if unasked <> '' then
+  begin
+    if lExtPerms.Caption <> '' then
+      lExtPerms.Caption := lExtPerms.Caption + sLineBreak;
+    lExtPerms.Caption := lExtPerms.Caption + RS_EXT_UNASKED_SETTINGS +
+      StringReplace(unasked, LineEnding, ', ', [rfReplaceAll]);
   end;
   {$endif}
 end;

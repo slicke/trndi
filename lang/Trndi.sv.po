@@ -1843,6 +1843,16 @@ msgctxt "trndi.ext.functions.sexttitle"
 msgid "Extension error"
 msgstr "Tilläggsfel"
 
+#: trndi.ext.perm.rs_ext_unasked_hint
+#, object-pascal-format
+msgid ", perhaps as %s, which its @perms leaves out"
+msgstr ", kanske för att %s, vilket saknas i dess @perms"
+
+#: trndi.ext.perm.rs_ext_unasked_use
+#, object-pascal-format
+msgid "%s needs %s"
+msgstr "%s kräver %s"
+
 #: trndi.strings.rs_about_disclaimer
 msgid "Trndi is not a medical device. Always check readings against your official CGM before acting on them."
 msgstr "Trndi är ingen medicinteknisk produkt. Kontrollera alltid värdena mot din officiella CGM innan du agerar på dem."
@@ -2192,6 +2202,16 @@ msgstr "Tilläggsmeddelande"
 #: trndi.strings.rs_ext_none_loaded
 msgid "No extensions are loaded"
 msgstr "Inga tillägg är laddade"
+
+#: trndi.strings.rs_ext_unasked_text
+#, object-pascal-format
+msgid "%s, which its @perms leaves out, so the code that uses it fails. Add it to @perms in %s, or check for it first with Trndi.permissions.has()."
+msgstr "%s, vilket saknas i dess @perms, så koden som använder det misslyckas. Lägg till det i @perms i %s, eller kontrollera först med Trndi.permissions.has()."
+
+#: trndi.strings.rs_ext_unasked_title
+#, object-pascal-format
+msgid "%s uses what it does not ask for"
+msgstr "%s använder något det inte ber om"
 
 #: trndi.strings.rs_ext_user_info
 msgctxt "trndi.strings.rs_ext_user_info"
@@ -3938,6 +3958,10 @@ msgstr "Det sparade valet har raderats. Trndi kommer fråga igen nästa gång ti
 #: uconf.rs_ext_reset_title
 msgid "Extension permissions"
 msgstr "Tilläggsåtkomster"
+
+#: uconf.rs_ext_unasked_settings
+msgid "Not in @perms, so it fails: "
+msgstr "Saknas i @perms, så det misslyckas: "
 
 #: uconf.rs_ext_version
 #, object-pascal-format

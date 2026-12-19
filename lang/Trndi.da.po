@@ -1744,6 +1744,16 @@ msgctxt "trndi.ext.functions.sexttitle"
 msgid "Extension error"
 msgstr "Udvidelsesfejl"
 
+#: trndi.ext.perm.rs_ext_unasked_hint
+#, object-pascal-format
+msgid ", perhaps as %s, which its @perms leaves out"
+msgstr ", måske fordi %s, som mangler i dens @perms"
+
+#: trndi.ext.perm.rs_ext_unasked_use
+#, object-pascal-format
+msgid "%s needs %s"
+msgstr "%s kræver %s"
+
 #: trndi.strings.rs_about_disclaimer
 msgid "Trndi is not a medical device. Always check readings against your official CGM before acting on them."
 msgstr ""
@@ -2083,6 +2093,16 @@ msgstr "Udvidelsesbesked"
 #: trndi.strings.rs_ext_none_loaded
 msgid "No extensions are loaded"
 msgstr "Ingen udvidelser er indlæst"
+
+#: trndi.strings.rs_ext_unasked_text
+#, object-pascal-format
+msgid "%s, which its @perms leaves out, so the code that uses it fails. Add it to @perms in %s, or check for it first with Trndi.permissions.has()."
+msgstr "%s, som mangler i dens @perms, så koden, der bruger det, fejler. Tilføj det til @perms i %s, eller kontrollér først med Trndi.permissions.has()."
+
+#: trndi.strings.rs_ext_unasked_title
+#, object-pascal-format
+msgid "%s uses what it does not ask for"
+msgstr "%s bruger noget, den ikke beder om"
 
 #: trndi.strings.rs_ext_user_info
 msgctxt "trndi.strings.rs_ext_user_info"
@@ -3769,6 +3789,10 @@ msgstr ""
 #: uconf.rs_ext_reset_title
 msgid "Extension permissions"
 msgstr ""
+
+#: uconf.rs_ext_unasked_settings
+msgid "Not in @perms, so it fails: "
+msgstr "Mangler i @perms, så det fejler: "
 
 #: uconf.rs_ext_version
 #, object-pascal-format

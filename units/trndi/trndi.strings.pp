@@ -48,6 +48,8 @@
 
 (* MODIFICATION NOTICE (2026-10-07): Added RS_WEBAPI_TITLE, RS_WEBAPI_PORT_MOVED
    and RS_WEBAPI_NO_PORT for the notices the web server's port fallback gives. *)
+(* MODIFICATION NOTICE (2026-12-19): Added RS_EXT_UNASKED_TITLE and
+   RS_EXT_UNASKED_TEXT for what an extension uses that its @perms leaves out. *)
 unit trndi.strings;
 
 interface
@@ -356,6 +358,8 @@ RS_EXT_WARN = 'Extension Warning';
 RS_EXT_FILE = 'File "%s" not found';
 
 RS_EXT_USER_INFO = 'User Information';
+RS_EXT_UNASKED_TITLE = '%s uses what it does not ask for';
+RS_EXT_UNASKED_TEXT = '%s, which its @perms leaves out, so the code that uses it fails. Add it to @perms in %s, or check for it first with Trndi.permissions.has().';
 
 RS_TYPE_ERR_CAPT = 'A data type differs from what was expected';
 RS_TYPE_ERR_DESC = 'The extension was stopped';
