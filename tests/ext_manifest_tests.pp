@@ -36,7 +36,8 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
- * - 2026-12-19: Tests for ExtUnaskedUses and ExtUnaskedHint.
+ * - 2026-12-19: Tests for ExtUnaskedUses and ExtUnaskedHint, and for its
+ *   guards in any spacing and only on Trndi itself.
  *)
 
 unit ext_manifest_tests;
@@ -268,6 +269,29 @@ begin
     ExtUnaskedUses('typeof Trndi.netStatus; Trndi.net.fetch(u);', []));
   AssertEquals('a guard for another permission', 'runCMD needs exec',
     ExtUnaskedUses('if (Trndi.permissions.has("net")) runCMD("ls");', []));
+  AssertEquals('has with spaces', '',
+    ExtUnaskedUses('if (Trndi.permissions.has( "exec" )) runCMD("ls");', []));
+  AssertEquals('has in single quotes', '',
+    ExtUnaskedUses('if (Trndi.permissions.has(''exec'')) runCMD("ls");', []));
+  AssertEquals('has of a longer name', 'runCMD needs exec',
+    ExtUnaskedUses('if (Trndi.permissions.has("execute")) runCMD("ls");', []));
+  AssertEquals('a tab after typeof', '',
+    ExtUnaskedUses('if (typeof'#9'Trndi.net !== "undefined") Trndi.net.fetch(u);', []));
+  AssertEquals('typeof in brackets', '',
+    ExtUnaskedUses('if (typeof(Trndi.net) !== "undefined") Trndi.net.fetch(u);', []));
+  AssertEquals('typeofTrndi is a name of its own', 'Trndi.net needs net',
+    ExtUnaskedUses('typeofTrndi.net; Trndi.net.fetch(u);', []));
+  AssertEquals('?. on another object', 'Trndi.net needs net',
+    ExtUnaskedUses('const MyTrndi = {}; MyTrndi.net?.fetch(u); Trndi.net.fetch(u);', []));
+  AssertEquals('?. of a member named Trndi', 'Trndi.net needs net',
+    ExtUnaskedUses('o.Trndi.net?.fetch(u); Trndi.net.fetch(u);', []));
+  AssertEquals('a capability with spaces', '',
+    ExtUnaskedUses('if (Trndi.api.capabilities . storage) Trndi.storage.get("k");', []));
+  AssertEquals('a longer capability', 'Trndi.storage needs settings',
+    ExtUnaskedUses('if (Trndi.api.capabilities.storageFull) Trndi.storage.get("k");', []));
+  AssertEquals('capabilities with no flag guard nothing', 'Trndi.net needs net' + LineEnding +
+    'Trndi.storage needs settings',
+    ExtUnaskedUses('Trndi.api.capabilities; Trndi.net.fetch(u); Trndi.storage.get("k");', []));
 end;
 
 procedure TExtensionManifestTests.TestUnaskedHint;

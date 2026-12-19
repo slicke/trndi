@@ -38,6 +38,8 @@
  * MODIFICATION NOTICE (GPLv3 Section 5):
  * - 2026-12-19: ExtUnaskedUses and ExtUnaskedHint: what an
  *   extension uses that its @perms leaves out, and the hint its error gets.
+ * - 2026-12-19: Its guards taken in any spacing and quotes, and only on
+ *   Trndi itself (MyTrndi.net?. guards nothing).
  *)
 
 unit trndi.ext.perm;
@@ -138,7 +140,8 @@ function ParsePermName(const s: string; out g: TExtPermGroup): boolean;
     "runCMD needs exec" lines, '' for nothing: the names of ExtUsePerms, and
     what it imports by name from "trndi". A use the script guards is taken
     to be meant and left out: typeof Trndi.net, Trndi.net?., or anywhere in
-    the script permissions.has("net") or capabilities.network. Text alone:
+    the script permissions.has("net") or capabilities.network, with any
+    whitespace between their parts and any quotes. Text alone:
     a use in a comment or a string counts too. }
 function ExtUnaskedUses(const Script: string; const Requested: TExtPermSet): string;
 
@@ -188,6 +191,99 @@ begin
     at := PosEx(Word, Script, at + 1);
   end;
   Result := False;
+end;
+
+function IsSpaceChar(c: char): boolean;
+begin
+  Result := c in [' ', #9, #10, #11, #12, #13];
+end;
+
+{ Whether Script has Parts one after the other from At, with any
+  whitespace between them, and some where two identifiers meet; the
+  last, when it ends in an identifier, with none following it. }
+function MatchesAt(const Script: string; At: integer; const Parts: array of string): boolean;
+var
+  i, start: integer;
+  part, last: string;
+begin
+  Result := False;
+  for i := 0 to High(Parts) do
+  begin
+    part := Parts[i];
+    start := At;
+    while (At <= Length(Script)) and IsSpaceChar(Script[At]) do
+      Inc(At);
+    if (i > 0) and (At = start) and IsIdentChar(Parts[i - 1][Length(Parts[i - 1])]) and
+      IsIdentChar(part[1]) then
+      Exit;
+    if Copy(Script, At, Length(part)) <> part then
+      Exit;
+    Inc(At, Length(part));
+  end;
+  last := Parts[High(Parts)];
+  Result := (At > Length(Script)) or not IsIdentChar(last[Length(last)]) or
+    not IsIdentChar(Script[At]);
+end;
+
+{ Whether Script has Parts (see MatchesAt) where the first begins a name
+  of its own: no identifier character before it, nor a dot unless
+  DotBefore (Trndi.api.capabilities is reached through others). }
+function HasSequence(const Script: string; const Parts: array of string;
+  DotBefore: boolean = False): boolean;
+var
+  at: integer;
+begin
+  at := Pos(Parts[0], Script);
+  while at > 0 do
+  begin
+    if ((at = 1) or not (IsIdentChar(Script[at - 1]) or
+      (not DotBefore and (Script[at - 1] = '.')))) and MatchesAt(Script, at, Parts) then
+      Exit(True);
+    at := PosEx(Parts[0], Script, at + 1);
+  end;
+  Result := False;
+end;
+
+{ Name (Trndi.net, runCMD) as the parts HasSequence takes: Trndi . net. }
+function NameParts(const Name: string): TStringArray;
+var
+  dot: integer;
+begin
+  dot := Pos('.', Name);
+  if dot = 0 then
+    Result := [Name]
+  else
+    Result := Concat([Copy(Name, 1, dot - 1), '.'], NameParts(Copy(Name, dot + 1, MaxInt)));
+end;
+
+{ Whether Script guards Name: typeof Name, typeof(Name) or Name?. }
+function HasUseGuard(const Script, Name: string): boolean;
+var
+  parts: TStringArray;
+begin
+  parts := NameParts(Name);
+  Result := HasSequence(Script, Concat(['typeof'], parts)) or
+    HasSequence(Script, Concat(['typeof', '('], parts)) or
+    HasSequence(Script, Concat(parts, ['?.']));
+end;
+
+{ Whether Script asks permissions.has for Perm, or reads capabilities.Cap
+  (Cap not ''), in any spacing and quotes. }
+function HasPermGuard(const Script, Perm, Cap: string): boolean;
+const
+  Quotes = '"''`';
+var
+  i: integer;
+  arg: string;
+begin
+  for i := 1 to Length(Quotes) do
+  begin
+    arg := Quotes[i] + Perm + Quotes[i];
+    if HasSequence(Script, ['Trndi', '.', 'permissions', '.', 'has', '(', arg, ')']) or
+      HasSequence(Script, ['permissions', '.', 'has', '(', arg, ')']) then
+      Exit(True);
+  end;
+  Result := (Cap <> '') and HasSequence(Script, ['capabilities', '.', Cap], True);
 end;
 
 // The names Script imports from "trndi" with import Trndi, { a, b as c }.
@@ -246,11 +342,9 @@ begin
     if use.Perm in Requested then
       Continue;
     perm := PermGroupName[use.Perm];
-    if (Pos('permissions.has("' + perm + '")', Script) > 0) or
-      (Pos('permissions.has(''' + perm + ''')', Script) > 0) or
-      (Pos('capabilities.' + PermCapability[use.Perm], Script) > 0) then
+    if HasPermGuard(Script, perm, PermCapability[use.Perm]) then
       Continue;
-    if HasWord(Script, 'typeof ' + use.Name) or (Pos(use.Name + '?.', Script) > 0) then
+    if HasUseGuard(Script, use.Name) then
       Continue;
     used := HasWord(Script, use.Name);
     if use.Export <> '' then
