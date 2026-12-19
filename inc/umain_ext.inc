@@ -45,6 +45,8 @@
  *   settings and wake events to their callback globals.
  * - 2026-11-01: The grant hash covers the modules in the extensions folder's
  *   subfolders (ExtensionGrantHash), so an edited module asks again.
+ * - 2026-12-19: Says once per file version what an extension uses
+ *   that its @perms leaves out, and keeps it for the engine's hint.
  *)
  // Extension loading and helper functions
 {$ifdef TrndiExt}
@@ -485,6 +487,23 @@ begin
       begin
         ShowMessage(Format(RS_EXTFAILED, [extFile]));
         Continue;
+      end;
+
+      // What the code uses that @perms leaves out fails when it runs; say
+      // so once for each version of the file, and keep it for the hint the
+      // engine adds to the error that follows.
+      extInfo^.Unasked := ExtUnaskedUses(string(fileSrc), manifest.Requested);
+      if (extInfo^.Unasked <> '') and
+        (nativeRef.GetSetting('ext.unasked.' + extId, '') <> hash) then
+      begin
+        nativeRef.SetSetting('ext.unasked.' + extId, hash);
+        if manifest.DisplayName <> '' then
+          stmp := manifest.DisplayName
+        else
+          stmp := ExtractFileName(extFile);
+        ShowMessage(Format(RS_EXT_UNASKED_TITLE, [stmp]) + sLineBreak + sLineBreak +
+          Format(RS_EXT_UNASKED_TEXT, [StringReplace(extInfo^.Unasked, LineEnding, ', ',
+          [rfReplaceAll]), ExtractFileName(extFile)]));
       end;
 
       // Register umain-level Trndi.* methods + promises gated by grants.

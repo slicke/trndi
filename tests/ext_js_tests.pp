@@ -38,6 +38,7 @@
  * MODIFICATION NOTICE (GPLv3 Section 5):
  * - 2026-09-20: Added the module normalizer test and the end-to-end tests of
  *   the ES module bootstrap from trndi.ext.modules.
+ * - 2026-12-19: TestUnaskedHintFitsQuickJSErrors.
  *)
 
 unit ext_js_tests;
@@ -60,7 +61,7 @@ interface
 
 uses
   fpcunit, testregistry, SysUtils, Classes, Variants, trndi.ext.quickjs,
-  trndi.ext.modules;
+  trndi.ext.modules, trndi.ext.perm;
 
 type
   TQuickJSBindingTests = class(TTestCase)
@@ -102,6 +103,7 @@ type
     procedure TestTopLevelAwaitRunsWithAsyncFlag;
     procedure TestInterruptHandlerAbortsScript;
     procedure TestMemoryLimitFailsAllocations;
+    procedure TestUnaskedHintFitsQuickJSErrors;
   end;
 
 implementation
@@ -302,6 +304,37 @@ begin
 
   AssertTrue('undefined', JS_IsUndefined(JS_UNDEFINED));
   AssertTrue('null', JS_IsNull(JS_NULL));
+end;
+
+{ What an extension gets when it uses what its @perms leaves out: a member
+  of Trndi called or read that is not there, or a global that is not. The
+  hint must catch each of QuickJS's own messages for it. }
+procedure TQuickJSBindingTests.TestUnaskedHintFitsQuickJSErrors;
+const
+  Uses_: array[0..2] of RawUtf8 = (
+    'var Trndi = {}; Trndi.getSetting("x");',
+    'var Trndi = {}; Trndi.net.fetch("https://example.com");',
+    'runCMD("ls");');
+var
+  i: integer;
+  v: JSValue;
+  err: RawUtf8;
+  msg: string;
+begin
+  for i := 0 to High(Uses_) do
+  begin
+    v := FContext^.Eval(Uses_[i], 'test.js', JS_EVAL_TYPE_GLOBAL, err);
+    try
+      AssertTrue('expected an exception from ' + string(Uses_[i]), v.IsException);
+    finally
+      FContext^.Free(v);
+    end;
+    msg := ExtUnaskedHint(string(err), 'runCMD needs exec');
+    AssertTrue('hint missing from "' + string(err) + '"',
+      Pos('perhaps as runCMD needs exec', msg) > 0);
+    AssertTrue('hint not on the first line of "' + msg + '"',
+      Pos('perhaps', msg) < Pos(#10, msg + #10));
+  end;
 end;
 
 procedure TQuickJSBindingTests.TestExceptionIsReported;

@@ -34,6 +34,10 @@
  *   license terms.
  *
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
+ *
+ * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-19: The rejection tracker passes the extension's
+ *   name and the unasked-permission hint to NoteRejection.
  *)
 
 {** Construct a QuickJS object of the registered Trndi class.
@@ -460,7 +464,8 @@ begin
       on E: Exception do
         error_msg := '[error retrieving message]';
     end;
-    eng.NoteRejection(JSValueId(promise^), string(error_msg));
+    eng.NoteRejection(JSValueId(promise^), eng.WithUnaskedHint(ctx, string(error_msg)),
+      eng.ExtensionNameForContext(ctx));
   except
     // Swallowing is the only option here: the tracker returns void, so there is
     // no way to hand the failure back to JavaScript.

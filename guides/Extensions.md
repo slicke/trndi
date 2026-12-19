@@ -331,6 +331,22 @@ requested groups; click **Yes** to allow it to load, **No** to skip it for this
 session. The decision is stored alongside the file's SHA-256 — if the file is
 edited later, you'll be prompted again.
 
+## When `@perms` leaves something out
+Trndi reads the code as it loads it and tells you when it uses what its
+`@perms` does not ask for: `Trndi.net` (or `net` imported from `"trndi"`)
+without `net`, `runCMD` without `exec`, and `Trndi.storage`, `getSetting`,
+`setSetting`, `setLimits`, `setTimeAndRange` or `setOverrideThresholdMinutes`
+without `settings`. It says so once for each version of the file, the
+Extensions page in the settings keeps showing it, and the error the code then
+runs into ends in a hint such as `, perhaps as runCMD needs exec, which its
+@perms leaves out`. Code that checks first is left alone: `typeof Trndi.net`,
+`Trndi.net?.`, `Trndi.permissions.has("net")` or
+`Trndi.api.capabilities.network` anywhere in the file. The check reads the
+text, so a use in a comment or a string counts too.
+
+An unhandled promise rejection names the extension it came from in its
+dialog's title.
+
 ## Migrating older extensions
 Extensions written before per-extension permissions need an `@perms` line if
 they use any promptable function. Without it the function will not be defined
