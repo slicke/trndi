@@ -718,6 +718,11 @@ TfBG = class(TForm)
   procedure tTouchTimer({%H-}Sender: TObject);
   procedure UpdateConnectionBadgeBackgroundBounds;
   procedure TfFloatOnHide(Sender: TObject);
+  {** Long press on the labels that, unlike lVal, do not drag the window. }
+  procedure LongPressMouseDown({%H-}Sender: TObject; Button: TMouseButton;
+    {%H-}Shift: TShiftState; X, Y: integer);
+  procedure LongPressMouseUp({%H-}Sender: TObject; {%H-}Button: TMouseButton;
+    {%H-}Shift: TShiftState; {%H-}X, {%H-}Y: integer);
   {$ifdef DEBUG}
   procedure miDebugUXMsgClick(Sender: TObject);
   procedure miDebugLogClick(Sender: TObject);
@@ -737,11 +742,6 @@ private
   procedure StopLongPress;
   {** Whether the pointer has left the drag slop around the press point. }
   function PastDragSlop(X, Y: integer): boolean;
-  {** Long press on the labels that, unlike lVal, do not drag the window. }
-  procedure LongPressMouseDown({%H-}Sender: TObject; Button: TMouseButton;
-    {%H-}Shift: TShiftState; X, Y: integer);
-  procedure LongPressMouseUp({%H-}Sender: TObject; {%H-}Button: TMouseButton;
-    {%H-}Shift: TShiftState; {%H-}X, {%H-}Y: integer);
   procedure TouchMenuAction(Sender: TObject);
   function AlertsSnoozed: boolean;
   function GetSensorBadgeText: string;
