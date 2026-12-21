@@ -1282,6 +1282,21 @@ object fConf: TfConf
           Style = csDropDownList
           TabOrder = 3
         end
+        object cbDotLineDots: TComboBox
+          Left = 478
+          Height = 24
+          Top = 38
+          Width = 140
+          ItemHeight = 25
+          ItemIndex = 0
+          Items.Strings = (
+            'Normal dots'
+            'Small dots'
+            'No dots'
+          )
+          Style = csDropDownList
+          TabOrder = 4
+        end
       end
       object gbGraphOverlays: TGroupBox
         Left = 10

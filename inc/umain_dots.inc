@@ -93,6 +93,14 @@
    or not and hovering works in both states. The surface's tooltip is gone. *)
 (* MODIFICATION NOTICE (2026-12-19): A long press on a dot opens the touch menu
    like one on the reading does, and its release does not toggle the values. *)
+(* MODIFICATION NOTICE (2026-12-21): With the connecting line on, the history
+   dots can draw small or not at all (ux.dot_line_dots, LineDotDiameter) so
+   the trace reads as a line. The newest reading keeps its full dot, gap rings
+   are unchanged, and the hit boxes stay the full layout boxes, so hover and
+   clicks work on hidden dots too. The settings preview follows the pick.
+   With small or hidden dots the line's stroke also has a floor from the
+   window height (TrendLineStrokePx), so a dense trend's tiny dots no longer
+   make even the thick line a hairline. *)
 (* MODIFICATION NOTICE (2026-09-27): TrendSurfacePaint paints the delta pill
    (PaintDeltaPill) before the trace, so the pill lies over the reading and a
    decimal comma's tail no longer covers its chevron. The settings preview
@@ -101,9 +109,13 @@
 // Stroke width in pixels for the connecting line at dot diameter ADiameter,
 // per the thin/normal/thick pick (ux.dot_line_width). Proportional to the
 // dots, so the chosen weight holds up across window sizes; the floors keep
-// each step distinguishable even at the smallest dots. Takes the step as a
-// parameter so the settings preview can render the dialog's unsaved pick.
-function TrendLineStrokePx(ADiameter, AStep: integer): integer;
+// each step distinguishable even at the smallest dots. With small or hidden
+// dots (ADotsMode 1/2, ux.dot_line_dots) the line no longer has to stay under
+// the dots, so it also gets a floor from the surface height AHeight: many
+// dots make tiny dots, and the thick line would otherwise be a hairline.
+// Takes the step and mode as parameters so the settings preview can render
+// the dialog's unsaved picks.
+function TrendLineStrokePx(ADiameter, AStep, AHeight, ADotsMode: integer): integer;
 begin
   case AStep of
   1:
@@ -112,6 +124,38 @@ begin
     Result := Max(3, ADiameter div 4);
   else
     Result := Max(2, ADiameter div 6);
+  end;
+  if ADotsMode in [1, 2] then
+    case AStep of
+    1:
+      Result := Max(Result, AHeight div 300);
+    3:
+      Result := Max(Result, AHeight div 90);
+    else
+      Result := Max(Result, AHeight div 150);
+    end;
+end;
+
+// The diameter a history dot draws at while the connecting line is on, per the
+// normal/small/hidden pick (ux.dot_line_dots, 0..2). ADiameter is the dot's
+// already age-shrunk size, AStrokePx the line's stroke width. Small keeps half the dot but never shrinks it
+// below a bead visibly wider than the line; hidden returns 0. The newest
+// reading always keeps its dot: it marks where the trace ends, i.e. now.
+// Only the paint shrinks -- the layout box, and with it the hit box, is the
+// same in every mode.
+function LineDotDiameter(ADiameter, AStrokePx, ADotsMode: integer;
+  ANewest: boolean): integer;
+begin
+  if ANewest then
+    Exit(ADiameter);
+  case ADotsMode of
+  1:
+    Result := Min(ADiameter, Max(Round(ADiameter * 0.5),
+      AStrokePx + 4));
+  2:
+    Result := 0;
+  else
+    Result := ADiameter;
   end;
 end;
 
@@ -491,7 +535,8 @@ begin
     begin
       SmoothTrace(linePts, lineCols, curvePts, curveCols);
       DrawSmoothPolyline(cnv, curvePts, curveCols,
-        TrendLineStrokePx(FTrendDotDiameter, TrendLineWidthStep));
+        TrendLineStrokePx(FTrendDotDiameter, TrendLineWidthStep,
+        FTrendSurface.Height, TrendLineDots));
     end;
   end;
 
@@ -534,6 +579,17 @@ begin
         BlendColors(GetTextColorForBackground(fBG.Color), fBG.Color,
         GAP_DOT_BLEND), backdrop, r.Left + xOff, r.Top + xOff);
       Continue;
+    end;
+
+    // Small or hidden dots on the line, centred in the same box.
+    if TrendLineEnabled then
+    begin
+      dd := LineDotDiameter(dd, TrendLineStrokePx(FTrendDotDiameter,
+        TrendLineWidthStep, FTrendSurface.Height, TrendLineDots), TrendLineDots,
+        ix = ACTIVE_DOTS);
+      if dd < 1 then
+        Continue;
+      ageOff := (d - dd) div 2;
     end;
 
     // DetermineColorForReading stored the dot's range color; separating it
@@ -1429,7 +1485,7 @@ begin
     end;
     SmoothTrace(linePts, lineCols, curvePts, curveCols);
     DrawSmoothPolyline(ACanvas, curvePts, curveCols,
-      TrendLineStrokePx(d, AData.LineWidth));
+      TrendLineStrokePx(d, AData.LineWidth, h, AData.LineDots));
   end;
 
   for i := 0 to DOT_COUNT - 1 do
@@ -1453,6 +1509,17 @@ begin
         BlendColors(GetTextColorForBackground(bg), bg, GAP_DOT_BLEND), bg,
         x + (d - gs) div 2, y + (d - gs) div 2);
       Continue;
+    end;
+
+    // The live surface's small or hidden dots on the line.
+    if AData.TrendLine then
+    begin
+      dd := LineDotDiameter(dd, TrendLineStrokePx(d, AData.LineWidth, h,
+        AData.LineDots), AData.LineDots,
+        i = DOT_COUNT - 1);
+      if dd < 1 then
+        Continue;
+      ageOff := (d - dd) div 2;
     end;
 
     PreviewBandColors(ATheme, i div 2, ident, partner);

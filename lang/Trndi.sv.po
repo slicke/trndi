@@ -3822,6 +3822,18 @@ msgstr "Normal"
 msgid "Thick"
 msgstr "Tjock"
 
+#: uconf.rs_dot_line_dots_normal
+msgid "Normal dots"
+msgstr "Normala punkter"
+
+#: uconf.rs_dot_line_dots_small
+msgid "Small dots"
+msgstr "Små punkter"
+
+#: uconf.rs_dot_line_dots_hidden
+msgid "No dots"
+msgstr "Inga punkter"
+
 #: uconf.rs_dot_line_thin
 msgid "Thin"
 msgstr "Tunn"

@@ -316,6 +316,8 @@ begin
   TrendLineEnabled := native.GetBoolSetting('ux.dot_line', false);
   TrendLineWidthStep :=
     EnsureRange(native.GetIntSetting('ux.dot_line_width', 2), 1, 3);
+  TrendLineDots :=
+    EnsureRange(native.GetIntSetting('ux.dot_line_dots', 0), 0, 2);
   TrendDotFade := native.GetBoolSetting('ux.dot_fade', true);
 
   // Color title bar (on Windows?)

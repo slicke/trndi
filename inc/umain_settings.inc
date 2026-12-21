@@ -185,6 +185,8 @@ begin
   TrendLineEnabled := native.GetBoolSetting('ux.dot_line', false);
   TrendLineWidthStep :=
     EnsureRange(native.GetIntSetting('ux.dot_line_width', 2), 1, 3);
+  TrendLineDots :=
+    EnsureRange(native.GetIntSetting('ux.dot_line_dots', 0), 0, 2);
   TrendDotFade := native.GetBoolSetting('ux.dot_fade', true);
 
   // Gate on the *_on flags exactly like the startup load (umain_init.inc):
@@ -537,9 +539,12 @@ procedure LoadUserSettings(f: TfConf);
       cbDotLine.Checked := GetBoolSetting('ux.dot_line', false);
       cbDotLineWidth.ItemIndex :=
         EnsureRange(GetIntSetting('ux.dot_line_width', 2), 1, 3) - 1;
+      cbDotLineDots.ItemIndex :=
+        EnsureRange(GetIntSetting('ux.dot_line_dots', 0), 0, 2);
       // The dependent combo follows the parent from the moment the dialog
       // opens, like cbBolusOverlayAuto does.
       cbDotLineWidth.Enabled := cbDotLine.Checked;
+      cbDotLineDots.Enabled := cbDotLine.Checked;
       cbNightDim.Checked := GetBoolSetting('ux.night_dim', false);
       seNightDimFrom.Value := GetIntSetting('ux.night_dim_from', 22);
       seNightDimTo.Value := GetIntSetting('ux.night_dim_to', 7);
@@ -992,6 +997,7 @@ procedure SaveUserSettings(f: TfConf);
       SetSetting('ux.dot_gaps', cbDotGaps.Checked);
       SetSetting('ux.dot_line', cbDotLine.Checked);
       SetSetting('ux.dot_line_width', cbDotLineWidth.ItemIndex + 1);
+      SetSetting('ux.dot_line_dots', Max(0, cbDotLineDots.ItemIndex));
       SetSetting('ux.night_dim', cbNightDim.Checked);
       SetSetting('ux.night_dim_from', seNightDimFrom.Value);
       SetSetting('ux.night_dim_to', seNightDimTo.Value);

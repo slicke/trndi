@@ -1884,6 +1884,7 @@ ShowCarbOverlay: boolean = false; // Draw carbohydrate entries on the history gr
 DotColorMode: TDotColorMode = DOT_COLOR_MODE_DEFAULT; // ux.dot_color_mode — cached here because DotPaint runs per dot, per paint
 TrendLineEnabled: boolean = false; // ux.dot_line — cached like DotColorMode: the trend surface reads it on every paint
 TrendLineWidthStep: integer = 2; // ux.dot_line_width — 1 thin / 2 normal / 3 thick; cached with TrendLineEnabled
+TrendLineDots: integer = 0; // ux.dot_line_dots — 0 normal / 1 small / 2 hidden dots while the line is on; cached with TrendLineEnabled
 TrendDotFade: boolean = true; // ux.dot_fade — older dots fade toward the backdrop; cached with TrendLineEnabled
 RotatingArrow: boolean = false; // Rotate the trend arrow continuously by the actual rate of change instead of the 8-direction glyph
 // Cache for dynamic prediction time updates

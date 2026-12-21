@@ -154,8 +154,13 @@ overshoots one, so it doesn't show a dip or a peak that was never measured. It
 wears the dots' own colors, slightly softened: each
 dot's color extends halfway toward its neighbors, so the trace switches color
 midway between two dots of different ranges. The dropdown next to the option
-picks the stroke weight — thin, normal or thick, always relative to the dot
-size. It runs through gap markers (see
+picks the stroke weight — thin, normal or thick, relative to the dot size.
+The second dropdown sets how the dots themselves look while the line is on:
+normal, small (beads on the line) or none, for a plain line. With small or no
+dots the line also keeps a minimum weight relative to the window height, so it
+stays visible when many dots make them tiny. The newest reading always keeps
+its full dot so you can see where the trace ends, and hovering or clicking
+still works where a hidden dot would be. It runs through gap markers (see
 below) at the height the trace would pass — in the gap ring's quiet tone, since
 a missing reading has no range — and never extends into the predicted ✕ marks:
 a forecast is not a measurement.

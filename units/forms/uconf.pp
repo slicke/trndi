@@ -128,6 +128,7 @@ TDisplayPreviewData = record
   GapRing: boolean;                    // cbDotGaps as currently checked
   TrendLine: boolean;                  // cbDotLine as currently checked
   LineWidth: integer;                  // cbDotLineWidth as currently picked (1..3)
+  LineDots: integer;                   // cbDotLineDots as currently picked (0 normal, 1 small, 2 hidden)
   PredictDots: boolean;                // predictions + dot mode as currently checked
   DecimalSep: string;                  // edCommaSep as currently typed
 end;
@@ -198,6 +199,7 @@ TfConf = class(TForm)
   cbDotGaps: TCheckBox;
   cbDotLine: TCheckBox;
   cbDotLineWidth: TComboBox;
+  cbDotLineDots: TComboBox;
   cbNightDim: TCheckBox;
   seNightDimFrom: TSpinEdit;
   seNightDimTo: TSpinEdit;
@@ -897,6 +899,10 @@ RS_DOT_LINE = 'Draw a line connecting the trend dots';
 RS_DOT_LINE_THIN = 'Thin';
 RS_DOT_LINE_NORMAL = 'Normal';
 RS_DOT_LINE_THICK = 'Thick';
+// Order must match the ux.dot_line_dots setting (0..2), see cbDotLineDots.
+RS_DOT_LINE_DOTS_NORMAL = 'Normal dots';
+RS_DOT_LINE_DOTS_SMALL = 'Small dots';
+RS_DOT_LINE_DOTS_HIDDEN = 'No dots';
 
 RS_HINTS_ENABLE = 'Explain parts of the window when they are clicked';
 RS_HINTS_RESET_BTN = 'Show hidden explanations';
@@ -1380,6 +1386,22 @@ begin
     cbDotLineWidth.ItemIndex := keep
   else
     cbDotLineWidth.ItemIndex := 1;
+
+  keep := cbDotLineDots.ItemIndex;
+  cbDotLineDots.Items.BeginUpdate;
+  try
+    cbDotLineDots.Items.Clear;
+    // Index is the stored ux.dot_line_dots value (0..2).
+    cbDotLineDots.Items.Add(RS_DOT_LINE_DOTS_NORMAL);
+    cbDotLineDots.Items.Add(RS_DOT_LINE_DOTS_SMALL);
+    cbDotLineDots.Items.Add(RS_DOT_LINE_DOTS_HIDDEN);
+  finally
+    cbDotLineDots.Items.EndUpdate;
+  end;
+  if (keep >= 0) and (keep < cbDotLineDots.Items.Count) then
+    cbDotLineDots.ItemIndex := keep
+  else
+    cbDotLineDots.ItemIndex := 0;
 
   bExtResetPerms.Caption := RS_EXT_RESET_BTN;
   cbHints.Caption := RS_HINTS_ENABLE;
@@ -2728,11 +2750,13 @@ begin
   cbBolusOverlayAuto.Enabled := cbBolusOverlay.Checked;
 end;
 
-// The thickness pick only means something while the line is on, and the line
-// is part of what the Display miniature shows — so one handler does both.
+// The thickness and dot-size picks only mean something while the line is on,
+// and the line is part of what the Display miniature shows — so one handler
+// does both.
 procedure TfConf.cbDotLineChange(Sender: TObject);
 begin
   cbDotLineWidth.Enabled := cbDotLine.Checked;
+  cbDotLineDots.Enabled := cbDotLine.Checked;
   RefreshDotPreview(Sender);
 end;
 
@@ -3730,6 +3754,7 @@ begin
   cbDotGaps.OnChange := @RefreshDotPreview;
   cbDotLine.OnChange := @cbDotLineChange;
   cbDotLineWidth.OnChange := @RefreshDotPreview;
+  cbDotLineDots.OnChange := @RefreshDotPreview;
   cbPredictDots.OnChange := @RefreshDotPreview;
   rgDots.OnClick := @RefreshDotPreview;
   cl_ok_bg.OnColorChanged := @RefreshDotPreview;
@@ -4130,6 +4155,7 @@ begin
   data.GapRing := cbDotGaps.Checked;
   data.TrendLine := cbDotLine.Checked;
   data.LineWidth := cbDotLineWidth.ItemIndex + 1;
+  data.LineDots := Max(0, cbDotLineDots.ItemIndex);
   data.PredictDots := cbPredictions.Checked and cbPredictDots.Checked;
   data.DecimalSep := edCommaSep.Text;
   FOnDisplayPreview(pb.Canvas,

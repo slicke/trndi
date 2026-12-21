@@ -3641,6 +3641,18 @@ msgstr ""
 msgid "Thick"
 msgstr ""
 
+#: uconf.rs_dot_line_dots_normal
+msgid "Normal dots"
+msgstr ""
+
+#: uconf.rs_dot_line_dots_small
+msgid "Small dots"
+msgstr ""
+
+#: uconf.rs_dot_line_dots_hidden
+msgid "No dots"
+msgstr ""
+
 #: uconf.rs_dot_line_thin
 msgid "Thin"
 msgstr ""
