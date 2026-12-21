@@ -91,6 +91,8 @@
    the dots for their value text: dots and line stay and every reading gets
    its value beside it (PaintDotLabels), so the layout is the same expanded
    or not and hovering works in both states. The surface's tooltip is gone. *)
+(* MODIFICATION NOTICE (2026-12-19): A long press on a dot opens the touch menu
+   like one on the reading does, and its release does not toggle the values. *)
 (* MODIFICATION NOTICE (2026-09-27): TrendSurfacePaint paints the delta pill
    (PaintDeltaPill) before the trace, so the pill lies over the reading and a
    decimal comma's tail no longer covers its chevron. The settings preview
@@ -947,6 +949,7 @@ begin
   // Remember which dot the press landed on: release must hit the same dot to
   // count as a click (mirrors the old per-control Click semantics).
   DotHitAt(MkPoint(X, Y), FDownIsPredict, FDownDotIx);
+  LongPressMouseDown(Sender, Button, Shift, X, Y);
   // A press ends the hover: a touch tap never sends a mouse leave.
   if (FHoverDotIx <> 0) or (FHoverPredictIx <> 0) then
   begin
@@ -964,7 +967,8 @@ var
   ix: integer;
   H, M, S, MS: word;
 begin
-  if Button <> mbLeft then
+  LongPressMouseUp(Sender, Button, Shift, X, Y);
+  if (Button <> mbLeft) or LongPressFired then
     Exit;
   slot := DotHitAt(MkPoint(X, Y), isPredict, ix);
   if (slot = nil) or (isPredict <> FDownIsPredict) or (ix <> FDownDotIx) then
@@ -1020,6 +1024,8 @@ var
 begin
   if FTrendSurface = nil then
     Exit;
+  if IsTouched and PastDragSlop(X, Y) then
+    StopLongPress;
   slot := DotHitAt(MkPoint(X, Y), isPredict, ix);
   newHover := 0;
   newPredHover := 0;

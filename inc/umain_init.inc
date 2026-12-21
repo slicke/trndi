@@ -66,6 +66,9 @@
  * - 2026-10-29: lVal.RollOnChange is set, so a reading rolls over into the
  *   next one (utabularlabel).
  *)
+(* MODIFICATION NOTICE (2026-12-19): No TTouchDetector is created at boot any
+   more; nothing read it, and on Windows it registered the active window for
+   raw touch messages. *)
 (* MODIFICATION NOTICE (2026-08-17): The high/low/urgent-low alert rules are now
    seeded after Connect and the wizard/override adjustments instead of before
    them, so they no longer inherit initCGMCore's placeholder thresholds. *)
@@ -269,8 +272,6 @@ begin
 
   // Check touch screen
   HasTouch := native.HasTouchScreen(HasMultiTouch);
-  if HasMultiTouch then
-    touchHelper := TTouchDetector.Create;
 
   miATouch.Checked := hastouch;
 

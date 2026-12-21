@@ -36,6 +36,8 @@
  * BY USING THIS SOFTWARE, YOU AGREE TO THE TERMS AND DISCLAIMERS STATED HERE.
  *
  * MODIFICATION NOTICE (GPLv3 Section 5):
+ * - 2026-12-19: tTouchTimer marks the press as spent when it opens a menu, so
+ *   releasing the finger does not also click what is under it.
  * - 2026-11-24: The clock trades places with the reading in an animated swap,
  *   in fullscreen too, instead of replacing lVal's caption.
  * - 2026-10-13: tAgoTimer takes the reading's age as a signed difference, so
@@ -1690,6 +1692,7 @@ begin
         // and so the release doesn't trigger a relayout behind it.
         DraggingWin := false;
         DragStarted := false;
+        LongPressFired := true;
         if ((not native.HasTouchScreen) or semiTouchMode) then
         begin
           sleep(100);
@@ -1698,6 +1701,7 @@ begin
         end
         else
         begin
+          TouchMenuMouseDownFired := false; // Nothing is pending on a fresh menu
           LayoutTouchMenu;
           pnTouchMenu.Show;
           pnTouchMenu.BringToFront;
