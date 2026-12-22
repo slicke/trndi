@@ -1,0 +1,51 @@
+# Trndi's commands on Gittan's Commands page (https://gittan.app).
+# The Makefile's targets are listed by themselves; a table named as one adds
+# to it. A key runs with Ctrl+Cmd on macOS, Ctrl+Alt elsewhere.
+
+[commands.build]
+key = "B"
+description = "Release build, staged in build/"
+
+[commands.debug]
+key = "U"
+description = "Debug build, staged in build/"
+
+[commands.noext]
+key = "N"
+description = "Build without JavaScript extensions (no QuickJS)"
+
+[commands.run-single]
+key = "R"
+description = "Build and start Trndi on the default account, without the account picker"
+
+[commands.test]
+key = "T"
+description = "Build and run all tests; the integration tests need port 8080 free"
+
+[commands.lang-check]
+key = "L"
+description = "Audit the translations in lang/"
+
+[commands.clean]
+confirm = true
+
+[commands.distclean]
+description = "clean, plus binaries, logs, build/, lib/ and backup/"
+confirm = "Remove every build product, the Lazarus backup folders included?"
+
+# Steps of other targets, and the ones that need sudo.
+
+[commands.all]
+hidden = true
+
+[commands.check]
+hidden = true
+
+[commands.qjs-links]
+hidden = true
+
+[commands.install]
+hidden = true
+
+[commands.uninstall]
+hidden = true

@@ -1,0 +1,5 @@
+# What Gittan (https://gittan.app) should know about this repository.
+
+# Changes reach main through develop; see CONTRIBUTING.md.
+[branches]
+protected = ["main"]
