@@ -71,6 +71,7 @@ type
     GapRing: boolean;
     TrendLine: boolean;
     LineWidth: integer;
+    LineDots: integer;
     PredictDots: boolean;
     DecimalSep: string;
   end;
@@ -225,6 +226,7 @@ type
     cbDotGaps: TCheckBox;
     cbDotLine: TCheckBox;
     cbDotLineWidth: TComboBox;
+    cbDotLineDots: TComboBox;
     cbNightDim: TCheckBox;
     seNightDimFrom: TSpinEdit;
     seNightDimTo: TSpinEdit;
@@ -475,6 +477,7 @@ begin
   cbDotGaps := TCheckBox.Create(nil);
   cbDotLine := TCheckBox.Create(nil);
   cbDotLineWidth := TComboBox.Create(nil);
+  cbDotLineDots := TComboBox.Create(nil);
   cbNightDim := TCheckBox.Create(nil);
   seNightDimFrom := TSpinEdit.Create;
   seNightDimTo := TSpinEdit.Create;
@@ -553,6 +556,7 @@ begin
   seNightDimTo.Free;
   seNightDimFrom.Free;
   cbNightDim.Free;
+  cbDotLineDots.Free;
   cbDotLineWidth.Free;
   cbDotLine.Free;
   cbDotGaps.Free;
