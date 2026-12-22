@@ -240,6 +240,7 @@ define stage-qjs-libs
 	    if ls $(QJS_DIR)/libqjs.so.[0-9]*.[0-9]*.[0-9]* >/dev/null 2>&1; then \
 	      rm -f "$$dest"/libqjs.so "$$dest"/libqjs.so.[0-9]*; \
 	    fi; \
+	    rm -f "$$dest"/libqjs.dylib "$$dest"/libtqshim.dylib; \
 	    cp -P $(addprefix $(QJS_DIR)/,$(QJS_LIBS)) "$$dest/" 2>/dev/null || true; \
 	    real=$$(cd "$$dest" && ls libqjs.so.[0-9]*.[0-9]*.[0-9]* 2>/dev/null | head -1); \
 	    if [ -n "$$real" ]; then \
@@ -437,8 +438,11 @@ build: qjs-links
 	@$(LAZBUILD) $(LAZBUILD_FLAGS) $(LPI)
 	@echo "Build finished. Artifacts are in $(OUTDIR)"
 	@# Ensure that if lazbuild produced the executable in the project dir we copy it into $(OUTDIR) (overwrite if present)
+	@# Remove the old executables first: cp rewrites a file in place, and macOS keeps
+	@# the code signature it checked for that inode, so a rewritten binary that has
+	@# run before can be killed at launch ("Launch failed", error 162).
 	@for f in "$(basename $(LPI))" "$(basename $(LPI)).exe" "$(basename $(LPI)).app"; do \
-	  if [ -e "$$f" ]; then cp -r "$$f" "$(OUTDIR)/" && echo "Copied $$f to $(OUTDIR)"; fi; \
+	  if [ -e "$$f" ]; then rm -f "$(OUTDIR)/$(basename $(LPI)).app/Contents/MacOS/$(basename $(LPI))"; [ -d "$$f" ] || rm -f "$(OUTDIR)/$$f"; cp -r "$$f" "$(OUTDIR)/" && echo "Copied $$f to $(OUTDIR)"; fi; \
 	done;
 	@$(MARK_DEV_BUNDLE)
 	@if [ -f "$(OUTDIR)/$(basename $(LPI))" ] || [ -f "$(OUTDIR)/$(basename $(LPI)).exe" ] || [ -d "$(OUTDIR)/$(basename $(LPI)).app" ]; then \
@@ -678,7 +682,7 @@ noext:
 	  echo "Build complete (without extensions). Copying artifacts to $(OUTDIR)"; \
 	  mkdir -p $(OUTDIR); \
 	  for f in "$(basename $(LPI))" "$(basename $(LPI)).exe" "$(basename $(LPI)).app"; do \
-	    if [ -e "$$f" ]; then cp -r "$$f" "$(OUTDIR)/" && echo "Copied $$f to $(OUTDIR)"; fi; \
+	    if [ -e "$$f" ]; then rm -f "$(OUTDIR)/$(basename $(LPI)).app/Contents/MacOS/$(basename $(LPI))"; [ -d "$$f" ] || rm -f "$(OUTDIR)/$$f"; cp -r "$$f" "$(OUTDIR)/" && echo "Copied $$f to $(OUTDIR)"; fi; \
 	  done; \
 	  if [ -f "$(OUTDIR)/$(basename $(LPI))" ] || [ -f "$(OUTDIR)/$(basename $(LPI)).exe" ] || [ -d "$(OUTDIR)/$(basename $(LPI)).app" ]; then \
 	    echo "Found in $(OUTDIR)"; \
