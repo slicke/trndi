@@ -3550,7 +3550,7 @@ msgid "These settings are available when using a multi-account"
 msgstr ""
 
 #: uconf.rs_custom_range_help
-msgid "Override/set your own limits for the custom range. This is your personal ideal goal, within the high/low area."
+msgid "Override/set your own limits for the custom range. This is your personal ideal goal, within the high/low area. To shade it in the graph, see Colors → Graph."
 msgstr ""
 
 #: uconf.rs_debug_backend_label

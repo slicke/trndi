@@ -949,7 +949,7 @@ RS_Use_URL_Help =
   'Trndi can load a URL when high or low in your default web browser.';
 
 RS_Custom_Range_Help =
-  'Override/set your own limits for the custom range. This is your personal ideal goal, within the high/low area.';
+  'Override/set your own limits for the custom range. This is your personal ideal goal, within the high/low area. To shade it in the graph, see Colors → Graph.';
 
 RS_Threashold_Lines_Help =
   'Trndi can draw a line on the graph''s background, to represent where your high/low limits are.';

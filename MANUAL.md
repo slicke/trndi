@@ -460,6 +460,8 @@ These are YOUR personal limits. Everyone's different!
 Want tighter control? Set a "preferred range" within your safe range:
 - Example: Safe range 4-10 mmol/L, preferred range 5-8 mmol/L
 - Shows yellow when you're safe but outside preferred range
+- To see it as a deeper band in the graph, turn on "Color the graph's background
+  with your custom range" under Settings → Colors → Graph (off by default)
 
 ### Multi-User Mode
 If you need to monitor multiple people (like family members), you can:

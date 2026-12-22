@@ -3727,8 +3727,8 @@ msgid "These settings are available when using a multi-account"
 msgstr "Dessa inställningar är tillgängliga när flera användare finns"
 
 #: uconf.rs_custom_range_help
-msgid "Override/set your own limits for the custom range. This is your personal ideal goal, within the high/low area."
-msgstr "Överskrid/sätt dina egna gränser för ditt föredragna område. Detta är ditt ideala mål, inom gränserna för högt/lågt."
+msgid "Override/set your own limits for the custom range. This is your personal ideal goal, within the high/low area. To shade it in the graph, see Colors → Graph."
+msgstr "Överskrid/sätt dina egna gränser för ditt föredragna område. Detta är ditt ideala mål, inom gränserna för högt/lågt. Visa det i grafen under Färger → Graf."
 
 #: uconf.rs_debug_backend_label
 msgid "(Ignored for debug backend)"
