@@ -160,8 +160,8 @@ normal, small (beads on the line) or none, for a plain line. With small or no
 dots the line also keeps a minimum weight relative to the window height, so it
 stays visible when many dots make them tiny. The newest reading always keeps
 its full dot so you can see where the trace ends, and hovering or clicking
-still works where a hidden dot would be. It runs through gap markers (see
-below) at the height the trace would pass — in the gap ring's quiet tone, since
+still works where a hidden dot would be. It turns dotted past a missing reading
+(see below) at the height the trace would pass — in a quiet tone, since
 a missing reading has no range — and never extends into the predicted ✕ marks:
 a forecast is not a measurement.
 
@@ -169,12 +169,13 @@ a forecast is not a measurement.
 that slot shows a small dotted ring at the height the trace would pass through —
 so a sensor gap is visible instead of the dots just sitting further apart. The
 ring does not fade or shrink with age like the dots do, so an old gap is as
-easy to spot as a recent one. This
+easy to spot as a recent one. If the connecting line is on,
+the line itself turns dotted past the missing reading instead. This
 includes the oldest slots when an earlier reading exists beyond the left edge of
 the window. Slots are only left truly empty when nothing proves a reading is
 missing: before your history starts, or on the right while data is outdated
-(the stale warning covers that case). Click or right-click a ring to see when
-the missing reading would have been. The rings can be turned off under
+(the stale warning covers that case). Click or right-click the marker to see when
+the missing reading would have been. The markers can be turned off under
 *Settings → Trend graph → Mark missing readings*.
 
 **Changing how the dots are coloured**: *Settings → Colors → Backgrounds → Trend

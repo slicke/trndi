@@ -101,6 +101,10 @@
    With small or hidden dots the line's stroke also has a floor from the
    window height (TrendLineStrokePx), so a dense trend's tiny dots no longer
    make even the thick line a hairline. *)
+(* MODIFICATION NOTICE (2026-12-24): With the connecting line on, a missing
+   reading is a dotted stretch of the line (DrawTrendTrace) instead of a ring:
+   on a dense trend the line is about as thick as that ring is wide, so the
+   ring's beads merged with it. The settings preview does the same. *)
 (* MODIFICATION NOTICE (2026-09-27): TrendSurfacePaint paints the delta pill
    (PaintDeltaPill) before the trace, so the pill lies over the reading and a
    decimal comma's tail no longer covers its chevron. The settings preview
@@ -324,8 +328,10 @@ end;
 // kept, and each sub-point takes the colour of the nearer original so
 // DrawSmoothPolyline's mid-segment colour break lands where it did before.
 // A segment whose x does not advance (a mid-slide collision) stays straight.
+// AOutSegs holds, per output point, the index of the original at or before it.
 procedure SmoothTrace(const APts: array of TPoint; const ACols: array of TColor;
-  out AOutPts: TPointArray; out AOutCols: TColorArray);
+  out AOutPts: TPointArray; out AOutCols: TColorArray;
+  out AOutSegs: TIntegerDynArray);
 const
   PX_PER_STEP = 6;   // one sub-point per this many pixels of x
   MAX_STEPS = 12;
@@ -337,6 +343,7 @@ begin
   n := Length(APts);
   SetLength(AOutPts, 0);
   SetLength(AOutCols, 0);
+  SetLength(AOutSegs, 0);
   if n < 2 then
     Exit;
 
@@ -366,11 +373,13 @@ begin
   // Upper bound first, trimmed to what was written.
   SetLength(AOutPts, (n - 1) * MAX_STEPS + 1);
   SetLength(AOutCols, Length(AOutPts));
+  SetLength(AOutSegs, Length(AOutPts));
   count := 0;
   for i := 0 to n - 2 do
   begin
     AOutPts[count] := APts[i];
     AOutCols[count] := ACols[i];
+    AOutSegs[count] := i;
     Inc(count);
     if h[i] <= 0 then
       Continue;
@@ -391,14 +400,178 @@ begin
         AOutCols[count] := ACols[i]
       else
         AOutCols[count] := ACols[i + 1];
+      AOutSegs[count] := i;
       Inc(count);
     end;
   end;
   AOutPts[count] := APts[n - 1];
   AOutCols[count] := ACols[n - 1];
+  AOutSegs[count] := n - 1;
   Inc(count);
   SetLength(AOutPts, count);
   SetLength(AOutCols, count);
+  SetLength(AOutSegs, count);
+end;
+
+// The connecting line through APts. AGapBacks runs parallel to APts: clNone
+// for a point the line is solid through, else the backdrop color at a missing
+// reading, whose stretch -- from the reading before it to the one after -- is
+// drawn as round beads in the gap's color. The beads follow the same curve as
+// the solid line, are as thick as it, and are spaced evenly so the pattern
+// meets the solid line's round ends. Like the gap ring's, each has a hairline
+// knockout so it stays legible over the digits. Without gaps this is the
+// plain cached polyline.
+procedure DrawTrendTrace(ACanvas: TCanvas; const APts: array of TPoint;
+  const ACols, AGapBacks: array of TColor; AStroke: integer);
+var
+  curvePts: TPointArray;
+  curveCols: TColorArray;
+  segs: TIntegerDynArray;
+  solid, beads, knock: array of TSmoothStroke;
+  i, j, first, last, n, k, bead, nSolid, nBeads: integer;
+  hasGap: boolean;
+  len, pos, target, segLen, t, mx, my: double;
+
+  function IsGap(AIx: integer): boolean;
+  begin
+    Result := (AIx >= 0) and (AIx <= High(APts)) and
+      (AGapBacks[AIx] <> clNone);
+  end;
+
+  // Is the curve piece from output point AIx to the next part of a gap?
+  function IsDotted(AIx: integer): boolean;
+  begin
+    Result := IsGap(segs[AIx]) or IsGap(segs[AIx] + 1);
+  end;
+
+  function PieceLength(AIx: integer): double;
+  begin
+    Result := Sqrt(Sqr(double(curvePts[AIx + 1].X - curvePts[AIx].X)) +
+      Sqr(double(curvePts[AIx + 1].Y - curvePts[AIx].Y)));
+  end;
+
+  procedure AddSolid(AX1, AY1, AX2, AY2: double; AColor: TColor);
+  begin
+    if nSolid > High(solid) then
+      SetLength(solid, nSolid * 2 + 16);
+    solid[nSolid].X1 := AX1;
+    solid[nSolid].Y1 := AY1;
+    solid[nSolid].X2 := AX2;
+    solid[nSolid].Y2 := AY2;
+    solid[nSolid].Color := AColor;
+    Inc(nSolid);
+  end;
+
+  procedure AddBead(AX, AY: double; AGapIx: integer);
+  begin
+    if nBeads > High(beads) then
+    begin
+      SetLength(beads, nBeads * 2 + 16);
+      SetLength(knock, Length(beads));
+    end;
+    beads[nBeads].X1 := AX;
+    beads[nBeads].Y1 := AY;
+    beads[nBeads].X2 := AX;
+    beads[nBeads].Y2 := AY;
+    beads[nBeads].Color := ACols[AGapIx];
+    knock[nBeads] := beads[nBeads];
+    knock[nBeads].Color := AGapBacks[AGapIx];
+    Inc(nBeads);
+  end;
+
+begin
+  if Length(APts) < 2 then
+    Exit;
+  SmoothTrace(APts, ACols, curvePts, curveCols, segs);
+
+  hasGap := false;
+  for i := 0 to High(APts) do
+    hasGap := hasGap or IsGap(i);
+  if not hasGap then
+  begin
+    DrawSmoothPolyline(ACanvas, curvePts, curveCols, AStroke);
+    Exit;
+  end;
+
+  solid := nil;
+  beads := nil;
+  knock := nil;
+  nSolid := 0;
+  nBeads := 0;
+  bead := Max(2, AStroke);
+
+  // A reading next to a gap gets its own round end, so one that sits alone
+  // between two gaps still shows when its dot is hidden.
+  for i := 0 to High(APts) do
+    if (not IsGap(i)) and (IsGap(i - 1) or IsGap(i + 1)) then
+      AddSolid(APts[i].X, APts[i].Y, APts[i].X, APts[i].Y, ACols[i]);
+
+  first := 0;
+  while first < High(curvePts) do
+  begin
+    if not IsDotted(first) then
+    begin
+      // Color break halfway, as DrawSmoothPolyline does it.
+      mx := (curvePts[first].X + curvePts[first + 1].X) / 2.0;
+      my := (curvePts[first].Y + curvePts[first + 1].Y) / 2.0;
+      AddSolid(curvePts[first].X, curvePts[first].Y, mx, my, curveCols[first]);
+      AddSolid(mx, my, curvePts[first + 1].X, curvePts[first + 1].Y,
+        curveCols[first + 1]);
+      Inc(first);
+      Continue;
+    end;
+
+    // The whole dotted run is curve points first..last.
+    last := first;
+    len := 0;
+    while (last < High(curvePts)) and IsDotted(last) do
+    begin
+      len := len + PieceLength(last);
+      Inc(last);
+    end;
+
+    // n even steps of about two beads. The run's ends are readings, which the
+    // solid line already marks, unless the trace itself starts or ends in a gap.
+    n := Max(2, Round(len / (bead * 2)));
+    j := first;
+    pos := 0;
+    for k := 0 to n do
+    begin
+      if (k = 0) and not IsGap(segs[first]) then
+        Continue;
+      if (k = n) and not IsGap(segs[last]) then
+        Continue;
+      target := len * k / n;
+      segLen := PieceLength(j);
+      while (j < last - 1) and (pos + segLen < target) do
+      begin
+        pos := pos + segLen;
+        Inc(j);
+        segLen := PieceLength(j);
+      end;
+      if segLen > 0 then
+        t := EnsureRange((target - pos) / segLen, 0.0, 1.0)
+      else
+        t := 0;
+      i := segs[j];
+      if not IsGap(i) then
+        Inc(i);
+      AddBead(curvePts[j].X + t * (curvePts[j + 1].X - curvePts[j].X),
+        curvePts[j].Y + t * (curvePts[j + 1].Y - curvePts[j].Y), i);
+    end;
+    first := last;
+  end;
+
+  SetLength(solid, nSolid);
+  SetLength(beads, nBeads);
+  SetLength(knock, nBeads);
+  // Knockouts first, so they never nick the solid line's ends.
+  if nBeads > 0 then
+    DrawSmoothStrokes(ACanvas, knock, bead + 2);
+  if nSolid > 0 then
+    DrawSmoothStrokes(ACanvas, solid, AStroke);
+  if nBeads > 0 then
+    DrawSmoothStrokes(ACanvas, beads, bead);
 end;
 
 // A missing reading's marker: a dotted ring, ASize across, in AColor. The
@@ -482,8 +655,8 @@ var
     hoverPredIx: integer;
   dotColor, ringColor, backdrop: TColor;
   xAlpha, keep: double;
-  linePts, curvePts: TPointArray;
-  lineCols, curveCols: TColorArray;
+  linePts: TPointArray;
+  lineCols, gapBacks: TColorArray;
 begin
   if FTrendSurface = nil then
     Exit;
@@ -498,13 +671,14 @@ begin
 
   // The optional connecting line (ux.dot_line): consecutive visible history
   // slots joined center to center, drawn first so the dots sit on top of it.
-  // Gap markers keep the trace continuous — their interpolated height is on
-  // the straight line between the flanking readings anyway — and the
+  // Through a missing reading the line is dotted, at the interpolated height
+  // on the straight line between the flanking readings — and the
   // prediction × marks stay unconnected: a forecast is not a trace.
   if TrendLineEnabled then
   begin
     SetLength({%H-}linePts, Length(FTrendLayout));
     SetLength({%H-}lineCols, Length(FTrendLayout));
+    SetLength({%H-}gapBacks, Length(FTrendLayout));
     nPts := 0;
     for ix := 1 to Min(High(TrendSlots), High(FTrendLayout)) do
       if FTrendVisible[ix] then
@@ -516,7 +690,7 @@ begin
         // pipeline as the dots, softened toward the window so the trace
         // stays quieter than the readings it connects. A gap slot has no
         // reading and thus no range color: its stretch of line takes the
-        // same background-derived tone as the gap ring it runs through.
+        // same background-derived tone as the gap ring drawn without the line.
         if TrendSlots[ix].kind = dkGap then
           lineCols[nPts] := BlendColors(GetTextColorForBackground(fBG.Color),
             fBG.Color, GAP_DOT_BLEND)
@@ -524,20 +698,23 @@ begin
           lineCols[nPts] := BlendColors(DotDisplayColor(TrendSlots[ix].ident,
             DotBandPartner(TrendSlots[ix].ident), fBG.Color, lVal.Font.Color,
             DotColorMode), fBG.Color, TREND_LINE_BLEND);
-        // The trace ages with the dots it connects, toward the tone under it.
-        lineCols[nPts] := BlendColors(lineCols[nPts],
-          TrendBackdropColorAt(linePts[nPts].Y), DotAgeKeep(ix, ACTIVE_DOTS));
+        backdrop := TrendBackdropColorAt(linePts[nPts].Y);
+        gapBacks[nPts] := clNone;
+        // A dotted gap keeps full strength, as the gap ring does. The rest of
+        // the trace ages with the dots it connects, toward the tone under it.
+        if TrendSlots[ix].kind = dkGap then
+          gapBacks[nPts] := backdrop
+        else
+          lineCols[nPts] := BlendColors(lineCols[nPts], backdrop,
+            DotAgeKeep(ix, ACTIVE_DOTS));
         Inc(nPts);
       end;
     SetLength(linePts, nPts);
     SetLength(lineCols, nPts);
-    if nPts >= 2 then
-    begin
-      SmoothTrace(linePts, lineCols, curvePts, curveCols);
-      DrawSmoothPolyline(cnv, curvePts, curveCols,
-        TrendLineStrokePx(FTrendDotDiameter, TrendLineWidthStep,
-        FTrendSurface.Height, TrendLineDots));
-    end;
+    SetLength(gapBacks, nPts);
+    DrawTrendTrace(cnv, linePts, lineCols, gapBacks,
+      TrendLineStrokePx(FTrendDotDiameter, TrendLineWidthStep,
+      FTrendSurface.Height, TrendLineDots));
   end;
 
   for ix := 1 to Min(High(TrendSlots), High(FTrendLayout)) do
@@ -566,6 +743,9 @@ begin
 
     if slot^.kind = dkGap then
     begin
+      // The line's own dotted stretch marks it (DrawTrendTrace).
+      if TrendLineEnabled then
+        Continue;
       // A gap marker: a dotted ring at the trace's interpolated height,
       // slightly smaller than the data dots, drawn from the window tone -- a
       // gap has no reading and thus no range color. It says "a reading
@@ -1258,8 +1438,8 @@ var
   w, h, i, d, dd, ageOff, x, y, tw, th, ringWidth, r, cols, gs: integer;
   valTop, valTh, chev, gap, padX, padY, pillH, cy, ccx: integer;
   diffTrend: BGTrend;
-  linePts, curvePts: TPointArray;
-  lineCols, curveCols: TColorArray;
+  linePts: TPointArray;
+  lineCols, gapBacks: TColorArray;
   capsule: array[0..0] of TSmoothStroke;
   pts: array[0..2] of TPoint;
 
@@ -1460,11 +1640,12 @@ begin
   // centers joined in the dots' own softened colors, with the same
   // mid-segment color breaks and under-the-dots order as the live surface,
   // so ticking the box shows exactly what the graph will do. The gap slot's
-  // stretch takes the gap-ring tone, like DotPaint's.
+  // stretch is dotted in the gap-ring tone, like the live line's.
   if AData.TrendLine then
   begin
     SetLength({%H-}linePts, DOT_COUNT);
     SetLength({%H-}lineCols, DOT_COUNT);
+    SetLength({%H-}gapBacks, DOT_COUNT);
     for i := 0 to DOT_COUNT - 1 do
     begin
       linePts[i] := MkPoint(
@@ -1480,11 +1661,14 @@ begin
         lineCols[i] := BlendColors(DotDisplayColor(ident, partner, bg,
           valColor, mode), bg, TREND_LINE_BLEND);
       end;
-      lineCols[i] := BlendColors(lineCols[i], bg,
-        DotAgeKeep(i + 1, DOT_COUNT));
+      gapBacks[i] := clNone;
+      if AData.GapRing and (i = DOT_COUNT div 2) then
+        gapBacks[i] := bg
+      else
+        lineCols[i] := BlendColors(lineCols[i], bg,
+          DotAgeKeep(i + 1, DOT_COUNT));
     end;
-    SmoothTrace(linePts, lineCols, curvePts, curveCols);
-    DrawSmoothPolyline(ACanvas, curvePts, curveCols,
+    DrawTrendTrace(ACanvas, linePts, lineCols, gapBacks,
       TrendLineStrokePx(d, AData.LineWidth, h, AData.LineDots));
   end;
 
@@ -1499,11 +1683,14 @@ begin
     dd := DotAgeDiameter(d, i + 1, DOT_COUNT);
     ageOff := (d - dd) div 2;
 
-    // One mid-trend slot renders as a sensor gap when the option is on — the
+    // One mid-trend slot renders as a sensor gap when the option is on: the
+    // line's dotted stretch when the line is drawn, otherwise the
     // same dotted ring the live surface draws (unfaded, unshrunk), at the
     // height the climb passes through anyway (the preview's trace is linear).
     if AData.GapRing and (i = DOT_COUNT div 2) then
     begin
+      if AData.TrendLine then
+        Continue;
       gs := Max(MIN_DOT_DIAMETER_PX, Round(d * 0.8));
       DrawGapMarker(ACanvas, gs,
         BlendColors(GetTextColorForBackground(bg), bg, GAP_DOT_BLEND), bg,
