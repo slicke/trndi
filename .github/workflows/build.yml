@@ -116,9 +116,9 @@ jobs:
             arch: arm64
             # Preview image: needed for libqt6pas6/-dev (see amd64 note above).
             runner: ubuntu-26.04-arm
-            fpc_laz_url: "https://download.lazarus-ide.org/Lazarus%20Linux%20arm64%20DEB/Lazarus%205.0RC1/fpc-laz_3.2.4-rc2_arm64.deb"
-            fpc_src_url: "https://download.lazarus-ide.org/Lazarus%20Linux%20arm64%20DEB/Lazarus%205.0RC1/fpc-src_3.2.4-rc2_arm64.deb"
-            laz_url: "https://download.lazarus-ide.org/Lazarus%20Linux%20arm64%20DEB/Lazarus%205.0RC1/lazarus-project_5.0.0-0_arm64.deb"
+            fpc_laz_url: "https://download.lazarus-ide.org/Lazarus%20Linux%20arm64%20DEB/Lazarus%205.0RC2/fpc-laz_3.2.4-261221_arm64.deb"
+            fpc_src_url: "https://download.lazarus-ide.org/Lazarus%20Linux%20arm64%20DEB/Lazarus%205.0RC2/fpc-src_3.2.4-261221_arm64.deb"
+            laz_url: "https://download.lazarus-ide.org/Lazarus%20Linux%20arm64%20DEB/Lazarus%205.0RC2/lazarus-project_5.0.0-0_arm64.deb"
 
           # -------- macOS ARM64 --------
           - name: macos-arm64
@@ -447,7 +447,8 @@ jobs:
       # Pinning the release files puts the compiler version under our control.
       # ---- Pinned toolchain (macOS aarch64) ------------------------------
       # Lazarus for Apple Silicon ships as a zip (IDE, lazbuild and the FPC
-      # sources) beside an FPC installer dmg. Bump both together with the
+      # sources); the FPC installer dmg is Free Pascal's own, as the 5.0RC2
+      # folder has none. Bump both together with the
       # Linux and Windows pins, and the file names in the install step below;
       # the weekly drift scan compares the Lazarus version across .github/.
       - name: Download Lazarus/FPC (macOS)
@@ -456,15 +457,15 @@ jobs:
         uses: ./.github/actions/fetch-toolchain
         with:
           urls: |
-            https://download.lazarus-ide.org/Lazarus%20macOS%20aarch64/Lazarus%205.0RC1/fpc-3.2.4rc2.intelarm64-macosx.dmg
-            https://download.lazarus-ide.org/Lazarus%20macOS%20aarch64/Lazarus%205.0RC1/lazarus-darwin-aarch64-5.0RC1.zip
+            https://downloads.freepascal.org/fpc/dist/3.2.4/i386-macosx/fpc-3.2.4.intelarm64-macosx.dmg
+            https://download.lazarus-ide.org/Lazarus%20macOS%20aarch64/Lazarus%205.0RC2/lazarus-darwin-aarch64-5.0RC2.zip
 
       - name: Install Lazarus/FPC toolchain (macOS)
         if: matrix.os_target == 'macos'
         env:
           DL: ${{ steps.mac-toolchain.outputs.dir }}
-          FPC_DMG: fpc-3.2.4rc2.intelarm64-macosx.dmg
-          LAZ_ZIP: lazarus-darwin-aarch64-5.0RC1.zip
+          FPC_DMG: fpc-3.2.4.intelarm64-macosx.dmg
+          LAZ_ZIP: lazarus-darwin-aarch64-5.0RC2.zip
           HOMEBREW_NO_AUTO_UPDATE: "1"
           HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: |
@@ -516,7 +517,7 @@ jobs:
           <?xml version="1.0" encoding="UTF-8"?>
           <CONFIG>
             <EnvironmentOptions>
-              <Version Value="112" Lazarus="5.0RC1"/>
+              <Version Value="112" Lazarus="5.0RC2"/>
               <LazarusDirectory Value="/Applications/lazarus/"/>
               <CompilerFilename Value="/usr/local/bin/fpc"/>
               <FPCSourceDirectory Value="$(LazarusDir)/fpc/$(FPCVer)/sources/"/>
@@ -625,13 +626,13 @@ jobs:
         uses: ./.github/actions/fetch-toolchain
         with:
           urls: |
-            https://download.lazarus-ide.org/Lazarus%20Windows%2064%20bits/Lazarus%205.0RC1/lazarus-5.0RC1-fpc-3.2.2-win64.exe
+            https://download.lazarus-ide.org/Lazarus%20Windows%2064%20bits/Lazarus%205.0RC2/lazarus-5.0RC2-fpc-3.2.4-win64.exe
 
       - name: Build on Windows
         if: matrix.os_target == 'windows'
         shell: pwsh
         env:
-          LAZ_EXE: ${{ steps.win-toolchain.outputs.dir }}/lazarus-5.0RC1-fpc-3.2.2-win64.exe
+          LAZ_EXE: ${{ steps.win-toolchain.outputs.dir }}/lazarus-5.0RC2-fpc-3.2.4-win64.exe
         run: |
           $ErrorActionPreference = "Stop"
           # fetch-toolchain already rejects a web page in place of the file;
@@ -726,8 +727,8 @@ jobs:
   # GitHub has no FreeBSD runner, so vmactions boots a VM, syncs the workspace
   # in and copies it back. 15.1, where the committed x86_64-freebsd QuickJS
   # libraries were built; an older FreeBSD may refuse them. FreeBSD's own
-  # Lazarus is older than the 5.0RC1 the other legs use, so lazbuild is built
-  # from the release tarball and cached. amd64 only, as FreeBSD's fpc package.
+  # Lazarus is older than the 5.0RC2 the other legs use, so lazbuild is built
+  # from the release sources and cached. amd64 only, as FreeBSD's fpc package.
   build-freebsd:
     name: Build (freebsd-amd64, best effort)
     needs: version
@@ -758,7 +759,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: lazarus-freebsd
-          key: toolchain-freebsd-qt6-lazarus-5.0RC1-fpc3.2
+          key: toolchain-freebsd-qt6-lazarus-5.0RC2-fpc3.2
 
       # The fpc package alone: the other fpc-* packages bring a 3.3.1 snapshot
       # that takes its place. FreeBSD's fpc.cfg does not search the package
@@ -779,10 +780,11 @@ jobs:
               echo "lazbuild from the cache"
             else
               mkdir -p lazarus-freebsd
-              curl -fsSL --connect-timeout 30 --retry 3 -o lazarus.tar.gz \
-                "https://download.lazarus-ide.org/Lazarus%20Zip%20_%20GZip/Lazarus%205.0RC1/lazarus-5.0RC1-0.tar.gz"
-              tar xzf lazarus.tar.gz -C lazarus-freebsd --strip-components=1
-              rm lazarus.tar.gz
+              curl -fsSL --connect-timeout 30 --retry 3 -o lazarus.zip \
+                "https://download.lazarus-ide.org/Lazarus%20Zip%20_%20GZip/Lazarus%205.0RC2/lazarus-5.0RC2.zip"
+              # FreeBSD's tar reads zip files too.
+              tar xf lazarus.zip -C lazarus-freebsd --strip-components=1
+              rm lazarus.zip
               (cd lazarus-freebsd && gmake lazbuild LCL_PLATFORM=qt6)
             fi
             # lazbuild does not find its own folder here, and the Makefile

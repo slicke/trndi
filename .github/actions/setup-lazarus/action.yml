@@ -52,9 +52,9 @@ runs:
       uses: ./.github/actions/fetch-toolchain
       with:
         urls: |
-          ${{ inputs.fpc_laz_url || 'https://download.lazarus-ide.org/Lazarus%20Linux%20amd64%20DEB/Lazarus%205.0RC1/fpc-laz_3.2.2-210709_amd64.deb' }}
-          ${{ inputs.fpc_src_url || 'https://download.lazarus-ide.org/Lazarus%20Linux%20amd64%20DEB/Lazarus%205.0RC1/fpc-src_3.2.2-210709_amd64.deb' }}
-          ${{ inputs.laz_url || 'https://download.lazarus-ide.org/Lazarus%20Linux%20amd64%20DEB/Lazarus%205.0RC1/lazarus-project_5.0.0-0_amd64.deb' }}
+          ${{ inputs.fpc_laz_url || 'https://download.lazarus-ide.org/Lazarus%20Linux%20amd64%20DEB/Lazarus%205.0RC2/fpc-laz_3.2.4-261221_amd64.deb' }}
+          ${{ inputs.fpc_src_url || 'https://download.lazarus-ide.org/Lazarus%20Linux%20amd64%20DEB/Lazarus%205.0RC2/fpc-src_3.2.4-261221_amd64.deb' }}
+          ${{ inputs.laz_url || 'https://download.lazarus-ide.org/Lazarus%20Linux%20amd64%20DEB/Lazarus%205.0RC2/lazarus-project_5.0.0-0_amd64.deb' }}
 
     - name: Install Lazarus/FPC
       shell: bash
