@@ -25,7 +25,7 @@
                 <a href="#features">Features</a>
                 <a href="#download">Download</a>
                 <a href="#setup">Setup</a>
-                <a href="https://discord.gg/zYHHDXPHsd" class="nav-discord">💬 Discord</a>
+                <a href="https://discord.gg/zYHHDXPHsd" class="nav-discord">Discord</a>
                 <a href="https://github.com/slicke/trndi-multi">GitHub</a>
             </div>
         </div>
@@ -54,32 +54,19 @@
             </div>
 
             <div class="hero-chips">
-                <span class="chip">🌙 Nightscout</span>
-                <span class="chip">📡 Dexcom Share</span>
-                <span class="chip">💙 Tandem Source</span>
-                <span class="chip">🩸 Medtronic CareLink</span>
-                <span class="chip">🩹 FreeStyle Libre</span>
-                <span class="chip">📶 xDrip+</span>
+                <span class="chip">Nightscout</span>
+                <span class="chip">Dexcom Share</span>
+                <span class="chip">Tandem Source</span>
+                <span class="chip">Medtronic CareLink</span>
+                <span class="chip">FreeStyle Libre</span>
+                <span class="chip">xDrip+</span>
             </div>
             <p class="hero-platforms">Linux &bull; Raspberry Pi &bull; Windows &bull; macOS</p>
         </div>
     </header>
 
-    <div class="stats-bar">
-        <div class="container stats-inner">
-            <div class="stat"><strong>Zero</strong> Config &mdash; accounts come from Trndi</div>
-            <div class="stat-divider"></div>
-            <div class="stat"><strong>Any</strong> Number of people</div>
-            <div class="stat-divider"></div>
-            <div class="stat"><strong>6</strong> CGM Sources</div>
-            <div class="stat-divider"></div>
-            <div class="stat"><strong>Free</strong> &amp; Open Source</div>
-        </div>
-    </div>
-
     <section class="screenshots">
         <div class="container">
-            <p class="eyebrow">Screenshots</p>
             <h2>Readable from across the room</h2>
             <div class="screenshot-grid">
                 <div class="screenshot-item reveal">
@@ -96,46 +83,37 @@
 
     <section id="features" class="features">
         <div class="container">
-            <p class="eyebrow">Features</p>
             <h2>One window, every account</h2>
             <div class="features-grid">
                 <div class="feature reveal">
-                    <div class="feature-icon">👥</div>
                     <h3>One Tile per Person</h3>
                     <p>Every account gets a tile: name, value, trend arrow, delta and the time of the reading. Add them right here, or use the ones already set up in Trndi's multi-user mode.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🎨</div>
                     <h3>Colour by Range</h3>
                     <p>Green in range, red below the low limit, red-orange above the high one, amber and blue for a personal target band &mdash; the same meaning as in Trndi, using each person's own thresholds.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">📈</div>
                     <h3>Sparkline</h3>
                     <p>The last three hours drawn under the value, with the high and low limits as lines, so a slow drift is visible before it becomes an alarm.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">⏳</div>
                     <h3>Old Readings Look Old</h3>
                     <p>A reading that has aged past two sensor intervals dims its tile and is marked <em>stale</em> with its age, so a silent sensor is never mistaken for a steady one.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🧵</div>
                     <h3>Independent Polling</h3>
                     <p>Each account is fetched on its own thread, timed to land just after the next reading is due. A slow login on one never delays the others.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🖥️</div>
                     <h3>Wall Display Ready</h3>
                     <p>Everything scales with the window and the grid picks the layout that gives the biggest tiles. <code>--kiosk</code> goes full screen, hides the pointer and keeps the machine and screen awake, on Linux, macOS and Windows.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🔗</div>
                     <h3>Shares Trndi's Settings</h3>
                     <p>Built on the same API and platform layer as the desktop app, and on the same settings store. Accounts added in either program show up in both, and colours and thresholds set in Trndi are honoured here.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">💝</div>
                     <h3>Free &amp; Open Source</h3>
                     <p>GPLv3, like Trndi. No subscription, no ads, no data collection.</p>
                 </div>
@@ -145,27 +123,23 @@
 
     <section id="download" class="download">
         <div class="container">
-            <p class="eyebrow eyebrow-dark">Get started</p>
             <h2>Download trndi-multi</h2>
             <p class="section-sub">Built automatically from every change &mdash; no installer needed.</p>
 
             <div class="download-grid">
                 <div class="download-item reveal">
-                    <div class="download-icon">🐧</div>
                     <h3>Linux x64</h3>
                     <p>Most distributions (amd64)</p>
                     <a href="https://github.com/slicke/trndi-multi/releases/latest/download/trndi-multi-linux-amd64" data-asset="trndi-multi-linux-amd64" class="btn-download">Download for Linux</a>
                     <p class="download-subtext"><small>Needs Qt6Pas and libcurl, see below</small></p>
                 </div>
                 <div class="download-item reveal">
-                    <div class="download-icon">🪟</div>
                     <h3>Windows</h3>
                     <p>Windows 10 &amp; 11 (x64)</p>
                     <a href="https://github.com/slicke/trndi-multi/releases/latest/download/trndi-multi-windows-x64.zip" data-asset="trndi-multi-windows-x64.zip" class="btn-download">Download .zip</a>
                     <p class="download-subtext"><small>libcurl.dll included</small></p>
                 </div>
                 <div class="download-item reveal">
-                    <div class="download-icon">🍎</div>
                     <h3>macOS</h3>
                     <p>Apple Silicon (arm64)</p>
                     <a href="https://github.com/slicke/trndi-multi/releases/latest/download/trndi-multi-macos-arm64.dmg" data-asset="trndi-multi-macos-arm64.dmg" class="btn-download">Download .dmg</a>
@@ -182,7 +156,6 @@
                     </div>
                 </div>
                 <div class="linux-note">
-                    <span class="linux-note-icon" aria-hidden="true">🐧</span>
                     <div>
                         <h4>Linux Notes</h4>
                         <p>The binary uses the Qt6 LCL, so install the bindings and libcurl first:
@@ -193,7 +166,6 @@
                     </div>
                 </div>
                 <div class="linux-note">
-                    <span class="linux-note-icon" aria-hidden="true">🛠️</span>
                     <div>
                         <h4>Building</h4>
                         <p>Needs Lazarus (<code>lazbuild</code>) and libcurl. Clone with the submodule and run make:</p>
@@ -211,15 +183,14 @@ sudo make install # optional</pre>
 
     <section id="setup" class="setup">
         <div class="container">
-            <p class="eyebrow">Setup</p>
             <h2>Accounts are shared with Trndi</h2>
             <div class="setup-grid">
                 <div class="setup-item reveal">
-                    <h3>1️⃣ Add people</h3>
+                    <h3>1. Add people</h3>
                     <p>Right-click the window and choose <em>Accounts</em>: one tab per person with a nickname, the system (Nightscout, Dexcom and so on), its login and the unit. The <em>+</em> tab adds an account. Already using Trndi's multi-user mode? Those accounts are there already. <a href="https://github.com/slicke/trndi/blob/main/guides/Multiuser.md">Multi-user guide &rarr;</a></p>
                 </div>
                 <div class="setup-item reveal">
-                    <h3>2️⃣ Save</h3>
+                    <h3>2. Save</h3>
                     <p>The tiles reload on the spot: every account with a backend, the default account first, the nickname as the tile's title. The same accounts are now in Trndi too.</p>
                 </div>
             </div>
@@ -234,7 +205,7 @@ Right-click accounts, refresh, full screen, quit (not in kiosk mode)
 trndi-multi --fullscreen   start full screen
 trndi-multi --kiosk        wall display: full screen, pointer hidden, Esc ignored,
                            machine and screen kept awake while it runs</pre>
-                <p class="setup-tip">💡 Values are shown in the first account's unit, so a wall with both mmol/L and mg/dL accounts still reads as one thing. Account colours and thresholds, alarms, extensions and the Web API stay in Trndi itself.</p>
+                <p class="setup-tip">Values are shown in the first account's unit, so a wall with both mmol/L and mg/dL accounts still reads as one thing. Account colours and thresholds, alarms, extensions and the Web API stay in Trndi itself.</p>
             </div>
         </div>
     </section>
@@ -246,7 +217,7 @@ trndi-multi --kiosk        wall display: full screen, pointer hidden, Esc ignore
                 <p>Ask questions, share your setup, report bugs, or just hang out with other Trndi users and contributors.</p>
             </div>
             <div class="community-actions">
-                <a href="https://discord.gg/zYHHDXPHsd" class="btn-community-discord">💬 Join us on Discord</a>
+                <a href="https://discord.gg/zYHHDXPHsd" class="btn-community-discord">Join us on Discord</a>
                 <a href="https://github.com/slicke/trndi-multi/issues" class="btn-community-gh">Report an Issue</a>
             </div>
         </div>

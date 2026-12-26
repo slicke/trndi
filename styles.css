@@ -88,22 +88,6 @@ section h2 {
     text-align: center;
 }
 
-/* Small label above a section title, drawn as a pill */
-.eyebrow {
-    display: table;
-    margin: 0 auto 16px;
-    text-align: center;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    font-size: 0.74rem;
-    font-weight: 700;
-    padding: 6px 14px;
-    border-radius: 999px;
-    color: var(--accent);
-    background: rgba(232, 68, 46, 0.08);
-    border: 1px solid rgba(232, 68, 46, 0.18);
-}
-
 .section-sub {
     text-align: center;
     color: var(--text-muted);
@@ -443,44 +427,6 @@ section h2 {
 }
 
 /* ==========================================================================
-   Stats bar
-   ========================================================================== */
-.stats-bar {
-    background: var(--dark-bg-2);
-    border-top: 1px solid var(--dark-border);
-    border-bottom: 1px solid var(--dark-border);
-    color: #fff;
-    padding: 24px 0;
-}
-
-.stats-inner {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-}
-
-.stat {
-    padding: 4px 34px;
-    font-size: 0.92rem;
-    color: var(--dark-text-muted);
-    text-align: center;
-}
-
-.stat strong {
-    color: #fff;
-    font-size: 1.35rem;
-    letter-spacing: -0.02em;
-    display: block;
-}
-
-.stat-divider {
-    width: 1px;
-    height: 36px;
-    background: var(--dark-border);
-}
-
-/* ==========================================================================
    Screenshots
    ========================================================================== */
 .screenshots {
@@ -641,85 +587,6 @@ section h2 {
 }
 
 /* ==========================================================================
-   Sources — dark band
-   ========================================================================== */
-.sources {
-    padding: 96px 0;
-    background: var(--dark-bg);
-    color: var(--dark-text);
-}
-
-.eyebrow-dark {
-    color: #fb923c;
-    background: rgba(249, 115, 22, 0.12);
-    border-color: rgba(249, 115, 22, 0.25);
-}
-
-.sources .section-sub {
-    color: var(--dark-text-muted);
-}
-
-.sources-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
-    gap: 20px;
-}
-
-.source-item {
-    position: relative;
-    background: var(--dark-surface);
-    border: 1px solid var(--dark-border);
-    border-radius: var(--radius);
-    padding: 30px 22px;
-    text-align: center;
-    transition: transform 0.3s ease, background 0.3s ease, border-color 0.3s ease;
-}
-
-.source-item:hover {
-    transform: translateY(-4px);
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(232, 68, 46, 0.5);
-}
-
-.badge-new {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    background: var(--accent-grad);
-    color: #fff;
-    font-size: 0.7rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    padding: 3px 10px;
-    border-radius: 999px;
-}
-
-.source-icon {
-    display: grid;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    margin: 0 auto 14px;
-    border-radius: 16px;
-    font-size: 1.7rem;
-    line-height: 1;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid var(--dark-border);
-}
-
-.source-item h3 {
-    font-size: 1.12rem;
-    margin-bottom: 8px;
-}
-
-.source-item p {
-    color: var(--dark-text-muted);
-    font-size: 0.92rem;
-    line-height: 1.5;
-}
-
-/* ==========================================================================
    Download — brand gradient band
    ========================================================================== */
 .download {
@@ -731,12 +598,6 @@ section h2 {
         linear-gradient(135deg, #d63a24 0%, #ea580c 100%);
     color: #fff;
     text-align: center;
-}
-
-.download .eyebrow {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.3);
 }
 
 .download .section-sub {
@@ -1234,6 +1095,11 @@ section h2 {
     background: var(--bg);
 }
 
+/* On the start page Setup sits right above Features: tint it so the two don't run together */
+.setup-alt {
+    background: var(--bg-alt);
+}
+
 .setup h2 {
     margin-bottom: 16px;
 }
@@ -1274,6 +1140,10 @@ section h2 {
 .setup-item p {
     color: var(--text-muted);
     font-size: 0.96rem;
+}
+
+.setup-item p + p {
+    margin-top: 10px;
 }
 
 .setup-item a {
@@ -1330,10 +1200,9 @@ section h2 {
    ========================================================================== */
 .community {
     padding: 72px 0;
-    background:
-        radial-gradient(ellipse 50% 70% at 90% 50%, rgba(255, 255, 255, 0.14), transparent 70%),
-        linear-gradient(135deg, #4650d8 0%, #7c3aed 100%);
-    color: #fff;
+    background: var(--dark-bg-2);
+    border-bottom: 1px solid var(--dark-border);
+    color: var(--dark-text);
 }
 
 .community-inner {
@@ -1365,8 +1234,8 @@ section h2 {
 .btn-community-discord {
     display: inline-block;
     padding: 14px 28px;
-    background: #fff;
-    color: var(--discord);
+    background: var(--discord);
+    color: #fff;
     border-radius: 999px;
     text-decoration: none;
     font-weight: 700;
@@ -1650,10 +1519,6 @@ section h2 {
         grid-template-columns: 1fr;
     }
 
-    .stat {
-        padding: 4px 18px;
-    }
-
     .footer-content {
         flex-direction: column;
         text-align: center;
@@ -1699,7 +1564,7 @@ section h2 {
         padding: 10px 10px;
     }
 
-    .features, .download, .setup, .screenshots, .sources {
+    .features, .download, .setup, .screenshots {
         padding: 64px 0;
     }
 

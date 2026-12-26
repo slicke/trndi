@@ -25,11 +25,10 @@
             <div class="nav-links" id="nav-links">
                 <a href="#download">Download</a>
                 <a href="#setup">Setup</a>
-                <a href="#sources">Sources</a>
                 <a href="#features">Features</a>
                 <a href="cli.html">CLI</a>
                 <a href="multi.html">Multi</a>
-                <a href="https://discord.gg/zYHHDXPHsd" class="nav-discord">💬 Discord</a>
+                <a href="https://discord.gg/zYHHDXPHsd" class="nav-discord">Discord</a>
                 <a href="https://github.com/slicke/trndi">GitHub</a>
                 <a href="sv/" class="nav-lang" hreflang="sv" lang="sv">Svenska</a>
             </div>
@@ -53,38 +52,25 @@
 
             <div class="hero-buttons">
                 <a href="#download" class="btn-primary">Download Trndi</a>
-                <a href="https://discord.gg/zYHHDXPHsd" class="btn-discord">💬 Join Discord</a>
+                <a href="https://discord.gg/zYHHDXPHsd" class="btn-discord">Join Discord</a>
                 <a href="https://github.com/slicke/trndi" class="btn-secondary">View on GitHub</a>
             </div>
 
             <div class="hero-chips">
-                <span class="chip">🌙 Nightscout</span>
-                <span class="chip">📡 Dexcom Share</span>
-                <span class="chip">💙 Tandem Source</span>
-                <span class="chip">🩸 Medtronic CareLink</span>
-                <span class="chip">🩹 FreeStyle Libre</span>
-                <span class="chip">📶 xDrip+</span>
+                <span class="chip">Nightscout</span>
+                <span class="chip">Dexcom Share</span>
+                <span class="chip">Tandem Source</span>
+                <span class="chip">Medtronic CareLink</span>
+                <span class="chip">FreeStyle Libre</span>
+                <span class="chip">xDrip+</span>
             </div>
             <p class="hero-platforms">Windows &bull; macOS &bull; Linux &bull; Raspberry Pi &bull; Embedded Linux<br>
             <small>*&nbsp;plus unofficial ports for BSD and Haiku</small></p>
         </div>
     </header>
 
-    <div class="stats-bar">
-        <div class="container stats-inner">
-            <div class="stat"><strong>6</strong> CGM Sources</div>
-            <div class="stat-divider"></div>
-            <div class="stat"><strong>No</strong> account needed</div>
-            <div class="stat-divider"></div>
-            <div class="stat"><strong>4+</strong> Platforms*</div>
-            <div class="stat-divider"></div>
-            <div class="stat"><strong>Free</strong> &amp; Open Source</div>
-        </div>
-    </div>
-
     <section class="screenshots">
         <div class="container">
-            <p class="eyebrow">Screenshots</p>
             <h2>See it in action</h2>
             <div class="screenshot-grid">
                 <div class="screenshot-item reveal">
@@ -109,13 +95,11 @@
 
     <section id="download" class="download">
         <div class="container">
-            <p class="eyebrow eyebrow-dark">Get started</p>
             <h2>Download Trndi</h2>
             <p class="section-sub">Free, no account, no sign-up. One click and you are on your way.</p>
 
             <!-- Filled in by script when the visitor's computer is recognised; hidden otherwise -->
             <div id="download-primary" class="download-primary" hidden>
-                <div class="download-icon" id="download-primary-icon" aria-hidden="true"></div>
                 <a href="https://github.com/slicke/trndi/releases/latest/" id="download-primary-btn" class="btn-download btn-download-big">Download Trndi</a>
                 <!-- Linux gets a row of package buttons instead: the distro decides the file -->
                 <div id="download-primary-pkgs" class="download-pkgs" hidden>
@@ -262,27 +246,23 @@
             </div>
             <div class="download-grid">
                 <div class="download-item reveal">
-                    <div class="download-icon">🪟</div>
                     <h3>Windows</h3>
                     <p>Windows 10 &amp; 11 (x64)</p>
                     <a href="https://github.com/slicke/trndi/releases/latest/download/TrndiSetup.exe" data-asset="TrndiSetup.exe" class="btn-download">Download Installer</a>
                     <p class="download-subtext"><small>Portable .zip available below</small></p>
                 </div>
                 <div class="download-item reveal">
-                    <div class="download-icon">🍎</div>
                     <h3>macOS</h3>
                     <p>Apple Silicon</p>
                     <a href="https://github.com/slicke/trndi/releases/latest/download/Trndi-macos-silicon.dmg" data-asset="Trndi-macos-silicon.dmg" class="btn-download">Download DMG</a>
                 </div>
                 <div class="download-item reveal">
-                    <div class="download-icon">🐧</div>
                     <h3>Linux x64</h3>
                     <p>Most distributions (amd64)</p>
                     <a href="https://github.com/slicke/trndi/releases/latest/download/Trndi-linux-amd64.zip" data-asset="Trndi-linux-amd64.zip" class="btn-download">Download for Linux</a>
                     <p class="download-subtext"><small>.deb / .rpm / AppImage below</small></p>
                 </div>
                 <div class="download-item reveal">
-                    <div class="download-icon">🥧</div>
                     <h3>Raspberry Pi</h3>
                     <p>ARM64 / aarch64</p>
                     <a href="https://github.com/slicke/trndi/releases/latest/download/Trndi-linux-arm64.zip" data-asset="Trndi-linux-arm64.zip" class="btn-download">Download for Pi</a>
@@ -311,7 +291,6 @@
                     </div>
                 </div>
                 <div class="linux-note">
-                    <span class="linux-note-icon" aria-hidden="true">🐧</span>
                     <div>
                         <h4>Linux Notes</h4>
                         <p>Every Linux build needs the Qt6Pas library — <code>libqt6pas6</code> on Debian,
@@ -330,35 +309,39 @@
         </div>
     </section>
 
-    <section id="setup" class="setup">
+    <section id="setup" class="setup setup-alt">
         <div class="container">
-            <p class="eyebrow">Setup</p>
             <h2>Connect it to your CGM</h2>
             <p class="section-sub">The first time Trndi starts it asks which system you use and what to log in with. This is what to have ready:</p>
-            <div class="setup-grid">
+            <div class="setup-grid" id="sources">
                 <div class="setup-item reveal">
-                    <h3>🌙 Nightscout</h3>
+                    <h3>Nightscout</h3>
                     <p>Your Nightscout address (the one you open in a browser) and its API secret or token. Trndi fetches your high/low limits from the site automatically.</p>
+                    <p>Self-hosted or cloud. Supports both v2 and v3 APIs.</p>
                 </div>
                 <div class="setup-item reveal">
-                    <h3>📡 Dexcom Share</h3>
+                    <h3>Dexcom Share</h3>
                     <p><strong>The same email and password you log in to the Dexcom app with</strong> &mdash; not a Follow account. Sharing must be switched on in the Dexcom app first. Pick the Dexcom entry for your region (US, EU or Japan). See the <a href="https://github.com/slicke/trndi/blob/main/guides/Dexcom.md">Dexcom setup guide</a>.</p>
+                    <p>Connects via the official Dexcom Share API, classic and new.</p>
                 </div>
                 <div class="setup-item reveal">
-                    <h3>💙 Tandem Source</h3>
+                    <h3>Tandem Source</h3>
                     <p>The email and password for your Tandem Source account. Readings can arrive a few minutes late here; that is Tandem's side, not yours. See the <a href="https://github.com/slicke/trndi/blob/main/guides/Tandem.md">Tandem setup guide</a>.</p>
                 </div>
                 <div class="setup-item reveal">
-                    <h3>🩸 Medtronic CareLink</h3>
+                    <h3>Medtronic CareLink</h3>
                     <p>Log in once in your browser with a Care Partner account using the bundled helper, then paste the token into Trndi. See the <a href="https://github.com/slicke/trndi/blob/main/guides/CareLink.md">CareLink setup guide</a>.</p>
+                    <p>US and EU regions. Trndi keeps the session alive after that one login. <em>Experimental.</em></p>
                 </div>
                 <div class="setup-item reveal">
-                    <h3>🩹 FreeStyle Libre</h3>
+                    <h3>FreeStyle Libre</h3>
                     <p><strong>You need a second account before you start.</strong> Trndi logs in as a <strong>LibreLinkUp</strong> follower, not as the LibreLink app on the phone. Make a LibreLinkUp account with a different email, invite it from the LibreLink app (Connected Apps &rarr; LibreLinkUp), and accept the invitation in the LibreLinkUp app. Then give Trndi that email and password. See the <a href="https://github.com/slicke/trndi/blob/main/guides/LibreLinkUp.md">Libre setup guide</a>.</p>
+                    <p>Works in every region with no server to pick. High/low limits come from your LibreLinkUp alarm settings. <em>Alpha.</em></p>
                 </div>
                 <div class="setup-item reveal">
-                    <h3>📶 xDrip+</h3>
+                    <h3>xDrip+</h3>
                     <p>Enable the local web server in xDrip+, then enter that IP address and password in Trndi.</p>
+                    <p>Connects locally over your home network to the xDrip+ Android app, so no cloud is needed.</p>
                 </div>
             </div>
 
@@ -371,113 +354,60 @@
                     <li><strong>Choose mmol/L or mg/dL</strong> and check the high and low limits. They start at the usual 4&ndash;10 mmol/L (70&ndash;180 mg/dL); change them if your nurse gave you others.</li>
                     <li><strong>Press Finish.</strong> Your reading appears within a minute, in green, orange or red.</li>
                 </ol>
-                <p class="setup-tip">💡 There are no buttons on the window. <strong>Right-click the reading</strong> to get the menu with Settings, privacy mode, snooze and everything else. On a touch screen, press and hold.</p>
-            </div>
-        </div>
-    </section>
-
-    <section id="sources" class="sources">
-        <div class="container">
-            <p class="eyebrow eyebrow-dark">Compatibility</p>
-            <h2>Supported CGM Sources</h2>
-            <p class="section-sub">Connect to the system you already use — no extra hardware needed.</p>
-            <div class="sources-grid">
-                <div class="source-item reveal">
-                    <div class="source-icon">🌙</div>
-                    <h3>Nightscout</h3>
-                    <p>Self-hosted or cloud. High/low settings auto-imported from your server. Supports both v2 and v3 APIs.</p>
-                </div>
-                <div class="source-item reveal">
-                    <div class="source-icon">📡</div>
-                    <h3>Dexcom Share</h3>
-                    <p>US, EU, and Japan regions supported. Connects via the official Dexcom Share API — classic and new.</p>
-                </div>
-                <div class="source-item reveal">
-                    <div class="source-icon">💙</div>
-                    <h3>Tandem Source</h3>
-                    <p>Connects to the Tandem Source cloud with your existing Tandem account credentials.</p>
-                </div>
-                <div class="source-item reveal">
-                    <div class="source-icon">🩸</div>
-                    <h3>Medtronic CareLink</h3>
-                    <p>Follow a Medtronic pump via the CareLink Connect follower API — US and EU regions. One-time browser login; Trndi keeps the session alive. <em>Experimental.</em></p>
-                </div>
-                <div class="source-item reveal">
-                    <div class="source-icon">🩹</div>
-                    <h3>FreeStyle Libre</h3>
-                    <p>Follows an Abbott sensor through a LibreLinkUp follower account. Works in every region with no server to pick. High/low limits come from your LibreLinkUp alarm settings. <em>Alpha.</em></p>
-                </div>
-                <div class="source-item reveal">
-                    <div class="source-icon">📶</div>
-                    <h3>xDrip+ WiFi</h3>
-                    <p>Connects locally over your home network to the xDrip+ Android app — no cloud needed.</p>
-                </div>
+                <p class="setup-tip">There are no buttons on the window. <strong>Right-click the reading</strong> to get the menu with Settings, privacy mode, snooze and everything else. On a touch screen, press and hold.</p>
             </div>
         </div>
     </section>
 
     <section id="features" class="features">
         <div class="container">
-            <p class="eyebrow">Features</p>
             <h2>What you get</h2>
             <div class="features-grid">
                 <div class="feature reveal">
-                    <div class="feature-icon">🔢</div>
                     <h3>One big number</h3>
                     <p>Your reading, the arrow, and how many minutes old it is. The whole window turns green, orange or red, so you can tell from across the room.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">📊</div>
                     <h3>The last few hours</h3>
                     <p>A row of dots shows where you have been. You pick how far back it goes, and which colours mean high, low and "fine but drifting".</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">⏱️</div>
                     <h3>Never lies about old data</h3>
                     <p>When no new reading has come in, the number dims and a note tells you how long it has been quiet, so a stale value never looks fresh.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🔔</div>
                     <h3>Alerts you can snooze</h3>
                     <p>Desktop notifications, a sound, and it can pause your music to get your attention. Snooze for 15, 30 or 60 minutes when you are already on it.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🙈</div>
                     <h3>Privacy mode</h3>
                     <p>Sharing your screen in a meeting? One click hides the number and keeps the colours, so you still know where you are.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🌙</div>
                     <h3>Dims at night</h3>
                     <p>Between the hours you choose, a calm reading fades to almost black so a bedside screen stops lighting the room. Highs and lows still shine through.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🔮</div>
                     <h3>A look ahead</h3>
                     <p>Optional, experimental predictions show where the trend is heading 5, 10 and 15 minutes out. A guide, not a promise.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">♿</div>
                     <h3>Reads aloud</h3>
                     <p>Text-to-speech can announce readings. High contrast mode, adjustable voice and speed, and controls that work with screen readers.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">📱</div>
                     <h3>Works on a wall screen</h3>
                     <p>Touch-friendly and happy on a Raspberry Pi with a small display, by the bed or in the kitchen.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">👥</div>
                     <h3>More than one person</h3>
                     <p>Parents and partners can follow several people, each with their own CGM system and settings.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🌍</div>
                     <h3>In your language</h3>
                     <p>Ships in six languages, including Swedish, German and French.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">💝</div>
                     <h3>Free, forever</h3>
                     <p>No subscription, no ads, no account, no data collection. Open source under the GPLv3.</p>
                 </div>
@@ -532,7 +462,7 @@
                 <p>Ask questions, share your setup, report bugs, or just hang out with other Trndi users and contributors.</p>
             </div>
             <div class="community-actions">
-                <a href="https://discord.gg/zYHHDXPHsd" class="btn-community-discord">💬 Join us on Discord</a>
+                <a href="https://discord.gg/zYHHDXPHsd" class="btn-community-discord">Join us on Discord</a>
                 <a href="https://github.com/slicke/trndi/issues" class="btn-community-gh">Report an Issue</a>
             </div>
         </div>
@@ -620,18 +550,18 @@
             const iPadAsMac = /Mac/i.test(uaPlat) && navigator.maxTouchPoints > 1;
 
             const targets = {
-                windows: { icon: '🪟', label: 'Download Trndi for Windows', sub: 'Windows 10 and 11. A normal installer.', asset: 'TrndiSetup.exe',
+                windows: { label: 'Download Trndi for Windows', sub: 'Windows 10 and 11. A normal installer.', asset: 'TrndiSetup.exe',
                            href: 'https://github.com/slicke/trndi/releases/latest/download/TrndiSetup.exe' },
-                mac:     { icon: '🍎', label: 'Download Trndi for Mac', sub: 'Macs with Apple Silicon (M1 and newer).', asset: 'Trndi-macos-silicon.dmg',
+                mac:     { label: 'Download Trndi for Mac', sub: 'Macs with Apple Silicon (M1 and newer).', asset: 'Trndi-macos-silicon.dmg',
                            href: 'https://github.com/slicke/trndi/releases/latest/download/Trndi-macos-silicon.dmg' },
                 // Linux and Pi show a row of packages instead of one file, so the
                 // distro's own installer handles it (and pulls in Qt6Pas where the
                 // distro ships it). The .deb/.rpm names carry the version, so they
                 // are resolved from the release listing by applyReleaseAssets.
-                linux:   { icon: '🐧', sub: 'Pick the one that matches your distribution. The package installer adds Trndi to your app menu and fetches the Qt6Pas library where your distribution has it.',
+                linux:   { sub: 'Pick the one that matches your distribution. The package installer adds Trndi to your app menu and fetches the Qt6Pas library where your distribution has it.',
                            pkgs: { deb: 'trndi_*_amd64.deb', rpm: 'trndi-*.x86_64.rpm', appimage: 'Trndi-x86_64.AppImage' },
                            debName: 'Ubuntu · Debian', rpmName: 'Fedora · RHEL' },
-                pi:      { icon: '🥧', sub: 'Pick the one that matches your Pi. Raspberry Pi OS uses the .deb. The package installer adds Trndi to your app menu.',
+                pi:      { sub: 'Pick the one that matches your Pi. Raspberry Pi OS uses the .deb. The package installer adds Trndi to your app menu.',
                            pkgs: { deb: 'trndi_*_arm64.deb', rpm: 'trndi-*.aarch64.rpm', appimage: 'Trndi-aarch64.AppImage' },
                            debName: 'Raspberry Pi OS · Debian', rpmName: 'Fedora · RHEL' }
             };
@@ -670,7 +600,6 @@
             const t = targets[key];
             if (!t) return;
 
-            document.getElementById('download-primary-icon').textContent = t.icon;
             const btn = document.getElementById('download-primary-btn');
             if (t.pkgs) {
                 btn.hidden = true;

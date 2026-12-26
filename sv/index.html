@@ -25,11 +25,10 @@
             <div class="nav-links" id="nav-links">
                 <a href="#download">Ladda ner</a>
                 <a href="#setup">Kom igång</a>
-                <a href="#sources">Källor</a>
                 <a href="#features">Funktioner</a>
                 <a href="../cli.html">CLI</a>
                 <a href="../multi.html">Multi</a>
-                <a href="https://discord.gg/zYHHDXPHsd" class="nav-discord">💬 Discord</a>
+                <a href="https://discord.gg/zYHHDXPHsd" class="nav-discord">Discord</a>
                 <a href="https://github.com/slicke/trndi">GitHub</a>
                 <a href="../" class="nav-lang" hreflang="en" lang="en">English</a>
             </div>
@@ -53,38 +52,25 @@
 
             <div class="hero-buttons">
                 <a href="#download" class="btn-primary">Ladda ner Trndi</a>
-                <a href="https://discord.gg/zYHHDXPHsd" class="btn-discord">💬 Gå med på Discord</a>
+                <a href="https://discord.gg/zYHHDXPHsd" class="btn-discord">Gå med på Discord</a>
                 <a href="https://github.com/slicke/trndi" class="btn-secondary">Se på GitHub</a>
             </div>
 
             <div class="hero-chips">
-                <span class="chip">🌙 Nightscout</span>
-                <span class="chip">📡 Dexcom Share</span>
-                <span class="chip">💙 Tandem Source</span>
-                <span class="chip">🩸 Medtronic CareLink</span>
-                <span class="chip">🩹 FreeStyle Libre</span>
-                <span class="chip">📶 xDrip+</span>
+                <span class="chip">Nightscout</span>
+                <span class="chip">Dexcom Share</span>
+                <span class="chip">Tandem Source</span>
+                <span class="chip">Medtronic CareLink</span>
+                <span class="chip">FreeStyle Libre</span>
+                <span class="chip">xDrip+</span>
             </div>
             <p class="hero-platforms">Windows &bull; macOS &bull; Linux &bull; Raspberry Pi &bull; Inbyggd Linux<br>
             <small>*&nbsp;plus inofficiella versioner för BSD och Haiku</small></p>
         </div>
     </header>
 
-    <div class="stats-bar">
-        <div class="container stats-inner">
-            <div class="stat"><strong>6</strong> CGM-källor</div>
-            <div class="stat-divider"></div>
-            <div class="stat"><strong>Inget</strong> konto behövs</div>
-            <div class="stat-divider"></div>
-            <div class="stat"><strong>4+</strong> plattformar*</div>
-            <div class="stat-divider"></div>
-            <div class="stat"><strong>Gratis</strong> &amp; öppen källkod</div>
-        </div>
-    </div>
-
     <section class="screenshots">
         <div class="container">
-            <p class="eyebrow">Skärmbilder</p>
             <h2>Så här ser det ut</h2>
             <div class="screenshot-grid">
                 <div class="screenshot-item reveal">
@@ -109,13 +95,11 @@
 
     <section id="download" class="download">
         <div class="container">
-            <p class="eyebrow eyebrow-dark">Kom igång</p>
             <h2>Ladda ner Trndi</h2>
             <p class="section-sub">Gratis, inget konto, ingen registrering. Ett klick så är du igång.</p>
 
             <!-- Fylls i av skriptet när besökarens dator känns igen; döljs annars -->
             <div id="download-primary" class="download-primary" hidden>
-                <div class="download-icon" id="download-primary-icon" aria-hidden="true"></div>
                 <a href="https://github.com/slicke/trndi/releases/latest/" id="download-primary-btn" class="btn-download btn-download-big">Ladda ner Trndi</a>
                 <!-- Linux får en rad med paketknappar i stället: distributionen avgör filen -->
                 <div id="download-primary-pkgs" class="download-pkgs" hidden>
@@ -262,27 +246,23 @@
             </div>
             <div class="download-grid">
                 <div class="download-item reveal">
-                    <div class="download-icon">🪟</div>
                     <h3>Windows</h3>
                     <p>Windows 10 &amp; 11 (x64)</p>
                     <a href="https://github.com/slicke/trndi/releases/latest/download/TrndiSetup.exe" data-asset="TrndiSetup.exe" class="btn-download">Ladda ner installationsfil</a>
                     <p class="download-subtext"><small>Portabel .zip finns nedan</small></p>
                 </div>
                 <div class="download-item reveal">
-                    <div class="download-icon">🍎</div>
                     <h3>macOS</h3>
                     <p>Apple Silicon</p>
                     <a href="https://github.com/slicke/trndi/releases/latest/download/Trndi-macos-silicon.dmg" data-asset="Trndi-macos-silicon.dmg" class="btn-download">Ladda ner DMG</a>
                 </div>
                 <div class="download-item reveal">
-                    <div class="download-icon">🐧</div>
                     <h3>Linux x64</h3>
                     <p>De flesta distributioner (amd64)</p>
                     <a href="https://github.com/slicke/trndi/releases/latest/download/Trndi-linux-amd64.zip" data-asset="Trndi-linux-amd64.zip" class="btn-download">Ladda ner för Linux</a>
                     <p class="download-subtext"><small>.deb / .rpm / AppImage nedan</small></p>
                 </div>
                 <div class="download-item reveal">
-                    <div class="download-icon">🥧</div>
                     <h3>Raspberry Pi</h3>
                     <p>ARM64 / aarch64</p>
                     <a href="https://github.com/slicke/trndi/releases/latest/download/Trndi-linux-arm64.zip" data-asset="Trndi-linux-arm64.zip" class="btn-download">Ladda ner för Pi</a>
@@ -311,7 +291,6 @@
                     </div>
                 </div>
                 <div class="linux-note">
-                    <span class="linux-note-icon" aria-hidden="true">🐧</span>
                     <div>
                         <h4>Att tänka på för Linux</h4>
                         <p>Alla Linux-versioner behöver biblioteket Qt6Pas — <code>libqt6pas6</code> på Debian,
@@ -330,35 +309,39 @@
         </div>
     </section>
 
-    <section id="setup" class="setup">
+    <section id="setup" class="setup setup-alt">
         <div class="container">
-            <p class="eyebrow">Kom igång</p>
             <h2>Koppla ihop det med din CGM</h2>
             <p class="section-sub">Första gången Trndi startar frågar det vilket system du använder och vad det ska logga in med. Det här behöver du ha framme:</p>
-            <div class="setup-grid">
+            <div class="setup-grid" id="sources">
                 <div class="setup-item reveal">
-                    <h3>🌙 Nightscout</h3>
+                    <h3>Nightscout</h3>
                     <p>Din Nightscout-adress (den du öppnar i webbläsaren) och dess API-hemlighet eller token. Trndi hämtar dina hög- och låggränser från sidan automatiskt.</p>
+                    <p>Egen server eller moln. Stöder både v2- och v3-API:et.</p>
                 </div>
                 <div class="setup-item reveal">
-                    <h3>📡 Dexcom Share</h3>
+                    <h3>Dexcom Share</h3>
                     <p><strong>Samma e-postadress och lösenord som du loggar in i Dexcom-appen med</strong> &mdash; inte ett följarkonto. Delning måste vara påslagen i Dexcom-appen först. Välj den Dexcom-post som gäller din region (USA, EU eller Japan). Se <a href="https://github.com/slicke/trndi/blob/main/guides/Dexcom.md">guiden för Dexcom</a>.</p>
+                    <p>Ansluter via Dexcoms officiella Share-API, både det klassiska och det nya.</p>
                 </div>
                 <div class="setup-item reveal">
-                    <h3>💙 Tandem Source</h3>
+                    <h3>Tandem Source</h3>
                     <p>E-postadressen och lösenordet till ditt Tandem Source-konto. Värdena kan komma några minuter sent här; det är Tandems sida av saken, inte din. Se <a href="https://github.com/slicke/trndi/blob/main/guides/Tandem.md">guiden för Tandem</a>.</p>
                 </div>
                 <div class="setup-item reveal">
-                    <h3>🩸 Medtronic CareLink</h3>
+                    <h3>Medtronic CareLink</h3>
                     <p>Logga in en gång i webbläsaren med ett Care Partner-konto via det medföljande hjälpprogrammet och klistra sedan in din token i Trndi. Se <a href="https://github.com/slicke/trndi/blob/main/guides/CareLink.md">guiden för CareLink</a>.</p>
+                    <p>Regionerna USA och EU. Trndi håller sessionen vid liv efter den enda inloggningen. <em>Experimentellt.</em></p>
                 </div>
                 <div class="setup-item reveal">
-                    <h3>🩹 FreeStyle Libre</h3>
+                    <h3>FreeStyle Libre</h3>
                     <p><strong>Du behöver ett andra konto innan du börjar.</strong> Trndi loggar in som en följare i <strong>LibreLinkUp</strong>, inte som LibreLink-appen i telefonen. Skapa ett LibreLinkUp-konto med en annan e-postadress, bjud in det från LibreLink-appen (Anslutna appar &rarr; LibreLinkUp) och acceptera inbjudan i LibreLinkUp-appen. Ge sedan Trndi den e-postadressen och det lösenordet. Se <a href="https://github.com/slicke/trndi/blob/main/guides/LibreLinkUp.md">guiden för Libre</a>.</p>
+                    <p>Fungerar i alla regioner utan någon server att välja. Hög- och låggränser hämtas från dina larminställningar i LibreLinkUp. <em>Alfa.</em></p>
                 </div>
                 <div class="setup-item reveal">
-                    <h3>📶 xDrip+</h3>
+                    <h3>xDrip+</h3>
                     <p>Slå på den lokala webbservern i xDrip+ och ange sedan IP-adressen och lösenordet i Trndi.</p>
+                    <p>Ansluter lokalt över ditt hemnätverk till Android-appen xDrip+, så inget moln behövs.</p>
                 </div>
             </div>
 
@@ -371,113 +354,60 @@
                     <li><strong>Välj mmol/L eller mg/dL</strong> och kontrollera hög- och låggränserna. De börjar på de vanliga 4&ndash;10 mmol/L (70&ndash;180 mg/dL); ändra dem om din sköterska gav dig andra.</li>
                     <li><strong>Tryck på Slutför.</strong> Ditt värde dyker upp inom en minut, i grönt, orange eller rött.</li>
                 </ol>
-                <p class="setup-tip">💡 Det finns inga knappar i fönstret. <strong>Högerklicka på värdet</strong> för att få menyn med Inställningar, privatläge, snooze och allt annat. På en pekskärm håller du in fingret.</p>
-            </div>
-        </div>
-    </section>
-
-    <section id="sources" class="sources">
-        <div class="container">
-            <p class="eyebrow eyebrow-dark">Kompatibilitet</p>
-            <h2>CGM-källor som stöds</h2>
-            <p class="section-sub">Anslut till systemet du redan använder — ingen extra hårdvara behövs.</p>
-            <div class="sources-grid">
-                <div class="source-item reveal">
-                    <div class="source-icon">🌙</div>
-                    <h3>Nightscout</h3>
-                    <p>Egen server eller moln. Hög- och låggränser importeras automatiskt från din server. Stöder både v2- och v3-API:et.</p>
-                </div>
-                <div class="source-item reveal">
-                    <div class="source-icon">📡</div>
-                    <h3>Dexcom Share</h3>
-                    <p>Stöd för regionerna USA, EU och Japan. Ansluter via Dexcoms officiella Share-API — både det klassiska och det nya.</p>
-                </div>
-                <div class="source-item reveal">
-                    <div class="source-icon">💙</div>
-                    <h3>Tandem Source</h3>
-                    <p>Ansluter till Tandem Source-molnet med inloggningen till ditt befintliga Tandem-konto.</p>
-                </div>
-                <div class="source-item reveal">
-                    <div class="source-icon">🩸</div>
-                    <h3>Medtronic CareLink</h3>
-                    <p>Följ en Medtronic-pump via följar-API:et i CareLink Connect — regionerna USA och EU. Inloggning i webbläsaren en gång; Trndi håller sessionen vid liv. <em>Experimentellt.</em></p>
-                </div>
-                <div class="source-item reveal">
-                    <div class="source-icon">🩹</div>
-                    <h3>FreeStyle Libre</h3>
-                    <p>Följer en Abbott-sensor via ett följarkonto i LibreLinkUp. Fungerar i alla regioner utan någon server att välja. Hög- och låggränser hämtas från dina larminställningar i LibreLinkUp. <em>Alfa.</em></p>
-                </div>
-                <div class="source-item reveal">
-                    <div class="source-icon">📶</div>
-                    <h3>xDrip+ WiFi</h3>
-                    <p>Ansluter lokalt över ditt hemnätverk till Android-appen xDrip+ — inget moln behövs.</p>
-                </div>
+                <p class="setup-tip">Det finns inga knappar i fönstret. <strong>Högerklicka på värdet</strong> för att få menyn med Inställningar, privatläge, snooze och allt annat. På en pekskärm håller du in fingret.</p>
             </div>
         </div>
     </section>
 
     <section id="features" class="features">
         <div class="container">
-            <p class="eyebrow">Funktioner</p>
             <h2>Det här får du</h2>
             <div class="features-grid">
                 <div class="feature reveal">
-                    <div class="feature-icon">🔢</div>
                     <h3>En enda stor siffra</h3>
                     <p>Ditt värde, pilen och hur många minuter gammalt det är. Hela fönstret blir grönt, orange eller rött, så att du ser det tvärs över rummet.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">📊</div>
                     <h3>De senaste timmarna</h3>
                     <p>En rad prickar visar var du har legat. Du väljer hur långt bak den går och vilka färger som betyder högt, lågt och "okej men på väg".</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">⏱️</div>
                     <h3>Ljuger aldrig om gamla värden</h3>
                     <p>När inget nytt värde har kommit in tonas siffran ner och en notis berättar hur länge det har varit tyst, så att ett gammalt värde aldrig ser färskt ut.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🔔</div>
                     <h3>Varningar du kan snooza</h3>
                     <p>Aviseringar på skrivbordet, ett ljud, och den kan pausa musiken för att fånga din uppmärksamhet. Snooza i 15, 30 eller 60 minuter när du redan har koll.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🙈</div>
                     <h3>Privatläge</h3>
                     <p>Delar du skärmen på ett möte? Ett klick döljer siffran men behåller färgerna, så att du fortfarande vet var du ligger.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🌙</div>
                     <h3>Dämpas på natten</h3>
                     <p>Mellan de timmar du väljer tonas ett lugnt värde ner till nästan svart, så att en skärm vid sängen slutar lysa upp rummet. Höga och låga värden syns ändå.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🔮</div>
                     <h3>En blick framåt</h3>
                     <p>Valfria, experimentella prognoser visar vart trenden är på väg om 5, 10 och 15 minuter. En vägledning, inte ett löfte.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">♿</div>
                     <h3>Läser upp</h3>
                     <p>Talsyntes kan läsa upp värdena. Högkontrastläge, justerbar röst och hastighet, och kontroller som fungerar med skärmläsare.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">📱</div>
                     <h3>Fungerar på en väggskärm</h3>
                     <p>Anpassat för pekskärm och trivs på en Raspberry Pi med en liten display, vid sängen eller i köket.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">👥</div>
                     <h3>Fler än en person</h3>
                     <p>Föräldrar och partner kan följa flera personer, var och en med sitt eget CGM-system och sina egna inställningar.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">🌍</div>
                     <h3>På ditt språk</h3>
                     <p>Finns på sex språk, bland annat svenska, tyska och franska.</p>
                 </div>
                 <div class="feature reveal">
-                    <div class="feature-icon">💝</div>
                     <h3>Gratis, för alltid</h3>
                     <p>Ingen prenumeration, inga annonser, inget konto, ingen datainsamling. Öppen källkod under GPLv3.</p>
                 </div>
@@ -532,7 +462,7 @@
                 <p>Ställ frågor, visa hur du har satt upp det, rapportera fel eller häng bara med andra Trndi-användare och bidragsgivare.</p>
             </div>
             <div class="community-actions">
-                <a href="https://discord.gg/zYHHDXPHsd" class="btn-community-discord">💬 Häng med oss på Discord</a>
+                <a href="https://discord.gg/zYHHDXPHsd" class="btn-community-discord">Häng med oss på Discord</a>
                 <a href="https://github.com/slicke/trndi/issues" class="btn-community-gh">Rapportera ett fel</a>
             </div>
         </div>
@@ -620,18 +550,18 @@
             const iPadAsMac = /Mac/i.test(uaPlat) && navigator.maxTouchPoints > 1;
 
             const targets = {
-                windows: { icon: '🪟', label: 'Ladda ner Trndi för Windows', sub: 'Windows 10 och 11. Ett vanligt installationsprogram.', asset: 'TrndiSetup.exe',
+                windows: { label: 'Ladda ner Trndi för Windows', sub: 'Windows 10 och 11. Ett vanligt installationsprogram.', asset: 'TrndiSetup.exe',
                            href: 'https://github.com/slicke/trndi/releases/latest/download/TrndiSetup.exe' },
-                mac:     { icon: '🍎', label: 'Ladda ner Trndi för Mac', sub: 'Mac-datorer med Apple Silicon (M1 och nyare).', asset: 'Trndi-macos-silicon.dmg',
+                mac:     { label: 'Ladda ner Trndi för Mac', sub: 'Mac-datorer med Apple Silicon (M1 och nyare).', asset: 'Trndi-macos-silicon.dmg',
                            href: 'https://github.com/slicke/trndi/releases/latest/download/Trndi-macos-silicon.dmg' },
                 // Linux and Pi show a row of packages instead of one file, so the
                 // distro's own installer handles it (and pulls in Qt6Pas where the
                 // distro ships it). The .deb/.rpm names carry the version, so they
                 // are resolved from the release listing by applyReleaseAssets.
-                linux:   { icon: '🐧', sub: 'Välj den som passar din distribution. Paketinstallationen lägger till Trndi i programmenyn och hämtar Qt6Pas-biblioteket där din distribution har det.',
+                linux:   { sub: 'Välj den som passar din distribution. Paketinstallationen lägger till Trndi i programmenyn och hämtar Qt6Pas-biblioteket där din distribution har det.',
                            pkgs: { deb: 'trndi_*_amd64.deb', rpm: 'trndi-*.x86_64.rpm', appimage: 'Trndi-x86_64.AppImage' },
                            debName: 'Ubuntu · Debian', rpmName: 'Fedora · RHEL' },
-                pi:      { icon: '🥧', sub: 'Välj den som passar din Pi. Raspberry Pi OS använder .deb-filen. Paketinstallationen lägger till Trndi i programmenyn.',
+                pi:      { sub: 'Välj den som passar din Pi. Raspberry Pi OS använder .deb-filen. Paketinstallationen lägger till Trndi i programmenyn.',
                            pkgs: { deb: 'trndi_*_arm64.deb', rpm: 'trndi-*.aarch64.rpm', appimage: 'Trndi-aarch64.AppImage' },
                            debName: 'Raspberry Pi OS · Debian', rpmName: 'Fedora · RHEL' }
             };
@@ -670,7 +600,6 @@
             const t = targets[key];
             if (!t) return;
 
-            document.getElementById('download-primary-icon').textContent = t.icon;
             const btn = document.getElementById('download-primary-btn');
             if (t.pkgs) {
                 btn.hidden = true;
